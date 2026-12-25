@@ -2,6 +2,9 @@ import { useState, useEffect, useRef } from 'react'
 import * as agencyApi from '../../api/agencyApi'
 import { getLastWeekRange } from '../../utils/formatDate'
 import { SkeletonBlock, SkeletonCard } from '../ui/Skeleton'
+import Card from '../ui/Card'
+import DropdownSearch, { NoMatch } from '../ui/DropdownSearch'
+import { SEARCH_MIN_OPTIONS, matchesSearch } from '../../utils/textSearch'
 
 // Para formatı - TAM gösterim
 const formatMoney = (n) => {
@@ -27,22 +30,25 @@ const RegionSkeleton = () => (
 
 function RegionDropdown({ regions, selectedRegion, onChange }) {
   const [open, setOpen] = useState(false)
+  const [search, setSearch] = useState('')
   const ref = useRef(null)
+  const hide = () => { setOpen(false); setSearch('') }
 
   useEffect(() => {
     const handleClick = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false)
+      if (ref.current && !ref.current.contains(e.target)) { setOpen(false); setSearch('') }
     }
     document.addEventListener('mousedown', handleClick)
     return () => document.removeEventListener('mousedown', handleClick)
   }, [])
 
   const selected = regions.find(r => r.region === selectedRegion)
+  const shown = regions.filter(r => matchesSearch(search, r.region))
 
   return (
     <div ref={ref} className="relative">
       <button
-        onClick={() => setOpen(!open)}
+        onClick={() => (open ? hide() : setOpen(true))}
         className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 dark:bg-white/8 border border-slate-200 dark:border-white/10 rounded-lg min-w-[180px] hover:border-emerald-300 dark:hover:border-emerald-500/30 transition-colors"
       >
         <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate flex-1 text-left">
@@ -55,11 +61,13 @@ function RegionDropdown({ regions, selectedRegion, onChange }) {
 
       {open && (
         <div className="absolute right-0 top-full mt-1 w-56 bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/10 rounded-xl shadow-xl z-50 overflow-hidden">
+          {regions.length >= SEARCH_MIN_OPTIONS && <DropdownSearch value={search} onChange={setSearch} placeholder="Bölge ara..." />}
           <div className="max-h-64 overflow-y-auto">
-            {regions.map(r => (
+            {shown.length === 0 && <NoMatch />}
+            {shown.map(r => (
               <button
                 key={r.region}
-                onClick={() => { onChange(r.region); setOpen(false) }}
+                onClick={() => { onChange(r.region); hide() }}
                 className={`w-full text-left px-3 py-2 text-xs font-medium transition-colors hover:bg-slate-50 dark:hover:bg-white/5 flex items-center justify-between gap-2 ${
                   r.region === selectedRegion
                     ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10'
@@ -201,7 +209,7 @@ export default function AgencyRegionSection({ productGroup, selectedAgency, onAg
   const policyPercentage = totalPolicies > 0 ? (currentRegion?.policyCount / totalPolicies) * 100 : 0
 
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+    <Card className="overflow-visible">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div>
@@ -345,6 +353,6 @@ export default function AgencyRegionSection({ productGroup, selectedAgency, onAg
           )}
         </div>
       </div>
-    </div>
+    </Card>
   )
 }

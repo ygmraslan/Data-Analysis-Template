@@ -1,0 +1,11 @@
+# API imajı (context: repo kökü) için gereksiz/zararlı dosyalar.
+# Not: API/appsettings.json burada HARİÇ TUTULMAZ; pipeline onu build'den önce kopyalar.
+**/bin
+**/obj
+**/node_modules
+Client/
+.git
+.vs
+.vscode
+.claude
+**/*.user

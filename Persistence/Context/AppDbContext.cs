@@ -5,6 +5,8 @@ using Microsoft.EntityFrameworkCore;
 using DataAnalysis.Domain.Common;
 using DataAnalysis.Domain.Entities.ExecSummary;
 using DataAnalysis.Domain.Entities.CustomSegment;
+using DataAnalysis.Domain.Entities.Reporting;
+using DataAnalysis.Persistence.SeedData;
 
 namespace DataAnalysis.Persistence.Context;
 
@@ -21,6 +23,8 @@ public class AppDbContext : DbContext
     public DbSet<Module> Modules => Set<Module>();
     public DbSet<Permission> Permissions => Set<Permission>();
     public DbSet<UserPermission> UserPermissions => Set<UserPermission>();
+    public DbSet<Role> Roles => Set<Role>();
+    public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<AuthLog> AuthLogs => Set<AuthLog>();
     public DbSet<ExecAiCache> ExecAiCaches => Set<ExecAiCache>();
@@ -28,6 +32,15 @@ public class AppDbContext : DbContext
     public DbSet<CustomSegmentResult> CustomSegmentResults => Set<CustomSegmentResult>();
     public DbSet<ComparisonSegment> ComparisonSegments => Set<ComparisonSegment>();
     public DbSet<ComparisonSegmentResult> ComparisonSegmentResults => Set<ComparisonSegmentResult>();
+    public DbSet<ReportDataSource> ReportDataSources => Set<ReportDataSource>();
+    public DbSet<ReportField> ReportFields => Set<ReportField>();
+    public DbSet<Measure> Measures => Set<Measure>();
+    public DbSet<MeasureVersion> MeasureVersions => Set<MeasureVersion>();
+    public DbSet<ReportDefinition> ReportDefinitions => Set<ReportDefinition>();
+    public DbSet<ReportMeasure> ReportMeasures => Set<ReportMeasure>();
+    public DbSet<ReportFilter> ReportFilters => Set<ReportFilter>();
+    public DbSet<ReportResultCache> ReportResultCaches => Set<ReportResultCache>();
+    public DbSet<ReportSavedView> ReportSavedViews => Set<ReportSavedView>();
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
@@ -86,6 +99,12 @@ public class AppDbContext : DbContext
             .HasForeignKey(x => x.UserId)
             .OnDelete(DeleteBehavior.Restrict); 
 
+        // Listeler tarih aralığıyla, görüntüleme birleştirme kişinin bugünkü satırlarıyla arar.
+        modelBuilder.Entity<AuditLog>().HasIndex(x => x.CreatedDate);
+        modelBuilder.Entity<AuditLog>().HasIndex(x => new { x.UserId, x.CreatedDate });
+        modelBuilder.Entity<AuthLog>().HasIndex(x => x.CreatedDate);
+        modelBuilder.Entity<AuthLog>().HasIndex(x => x.MfaSessionId);
+
         modelBuilder.Entity<AuthLog>()
             .HasOne(x => x.User)
             .WithMany()
@@ -110,9 +129,58 @@ public class AppDbContext : DbContext
             .HasForeignKey(x => x.PermissionId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        modelBuilder.Entity<RolePermission>()
+            .HasOne(x => x.Permission)
+            .WithMany(x => x.RolePermissions)
+            .HasForeignKey(x => x.PermissionId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<RolePermission>()
+            .HasOne(x => x.Role)
+            .WithMany(x => x.RolePermissions)
+            .HasForeignKey(x => x.RoleId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<RolePermission>()
+            .HasIndex(x => new { x.RoleId, x.PermissionId })
+            .IsUnique();
+
+        // Roller: hiyerarşi (Level) ve davranış (HasAllPermissions, IsDefault) tablodan okunur.
+        modelBuilder.Entity<Role>(role =>
+        {
+            // Id'ler sabit (RoleSeed); identity sayacı seed'le çakışmasın diye otomatik üretilmez.
+            role.Property(x => x.Id).ValueGeneratedNever();
+            role.Property(x => x.Code).HasMaxLength(50).IsRequired();
+            role.Property(x => x.Name).HasMaxLength(100).IsRequired();
+            role.Property(x => x.Description).HasMaxLength(500);
+            role.HasIndex(x => x.Code).IsUnique();
+            role.HasData(RoleSeed.All);
+        });
+
+        // Mevcut kullanıcılar ve izinler eklenen kolonda Kullanıcı rolüyle başlar.
+        modelBuilder.Entity<User>()
+            .Property(x => x.RoleId)
+            .HasDefaultValue(RoleSeed.KullaniciId);
+
+        modelBuilder.Entity<User>()
+            .HasOne(x => x.Role)
+            .WithMany(x => x.Users)
+            .HasForeignKey(x => x.RoleId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Permission>()
+            .Property(x => x.MinimumRoleId)
+            .HasDefaultValue(RoleSeed.KullaniciId);
+
+        modelBuilder.Entity<Permission>()
+            .HasOne(x => x.MinimumRole)
+            .WithMany()
+            .HasForeignKey(x => x.MinimumRoleId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         modelBuilder.Entity<ExecAiCache>()
-            .HasIndex(x => new { x.WeekStart, 
-            x.WeekEnd, x.ProductType, x.ModelType })
+            .HasIndex(x => new { x.WeekStart,
+            x.WeekEnd, x.ProductType, x.ModelType, x.IncludeOptionalProduct })
             .IsUnique();
  
         modelBuilder.Entity<ExecAiCache>()
@@ -280,6 +348,8 @@ public class AppDbContext : DbContext
             .IsUnique();
 
         modelBuilder.Entity<ComparisonSegmentResult>()
-            .HasQueryFilter(x => !x.IsDeleted);                                             
+            .HasQueryFilter(x => !x.IsDeleted);
+
+        ReportingModelConfiguration.Apply(modelBuilder);
     }
 }

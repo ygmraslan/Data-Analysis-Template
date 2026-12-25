@@ -4,8 +4,11 @@ import { getSegments, getSegmentById, deleteSegment, runSegment } from '../../ap
 import ConfirmModal from '../ui/ConfirmModal'
 import SegmentCard from './SegmentCard'
 import { HiPlus, HiSearch } from 'react-icons/hi'
+import useDetailFilterStore from '../../store/detailFilterStore'
+import { matchesSearch } from '../../utils/textSearch'
 
 export default function SavedSegmentsList({ productGroup, search, onCreateClick, onCountChange }) {
+  const includeOptionalProduct = useDetailFilterStore(s => s.filter.includeOptionalProduct)
   const { hasPermission } = usePermission()
 
   const [segments, setSegments] = useState([])
@@ -35,7 +38,7 @@ export default function SavedSegmentsList({ productGroup, search, onCreateClick,
   }, [loadSegments])
 
   const filtered = segments.filter(s =>
-    s.name.toLowerCase().includes(search.toLowerCase())
+    matchesSearch(search, s.name)
   )
 
   const handleToggleExpand = async (segmentId) => {
@@ -68,7 +71,7 @@ export default function SavedSegmentsList({ productGroup, search, onCreateClick,
     if (!weekStart || !weekEnd) return
     setRunningId(segment.id)
     try {
-      const res = await runSegment(segment.id, weekStart, weekEnd)
+      const res = await runSegment(segment.id, weekStart, weekEnd, includeOptionalProduct)
       setResults(prev => ({ ...prev, [segment.id]: res.data }))
       setSegments(prev => prev.map(s =>
         s.id === segment.id

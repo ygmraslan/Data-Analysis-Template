@@ -7,6 +7,8 @@ import PageTitle from '../../components/ui/PageTitle'
 import SectionLabel from '../../components/ui/SectionLabel'
 import ReportExportButton from '../../components/ui/ReportExportButton'
 import DetailFilterModal from '../../components/filters/DetailFilterModal'
+import ProductGroupToggle from '../../components/filters/ProductGroupToggle'
+import OptionalProductToggle from '../../components/filters/OptionalProductToggle'
 import CityKpiSection from '../../components/city/CityKpiSection'
 import CityListSection from '../../components/city/CityListSection'
 import CityTrendSection from '../../components/city/CityTrendSection'
@@ -18,12 +20,11 @@ export default function City() {
   const filter          = useDetailFilterStore(s => s.filter)
   const setProductGroup = useDetailFilterStore(s => s.setProductGroup)
   const setFilter       = useDetailFilterStore(s => s.setFilter)
+  const setIncludeOptionalProduct = useDetailFilterStore(s => s.setIncludeOptionalProduct)
 
   const [defaultCity,   setDefaultCity]   = useState('')
   const [selectedCity,  setSelectedCity]  = useState('')
   const [cityList,      setCityList]      = useState([])
-
-  const today = new Date().toISOString().slice(0, 10).replace(/-/g, '')
 
   useEffect(() => {
     cityApi.getCityKpi(productGroup, filter)
@@ -41,26 +42,16 @@ export default function City() {
 
   const actions = (
     <div className="flex items-center gap-2">
-      <div className="flex items-center gap-1 bg-slate-100 dark:bg-white/8 rounded-lg p-1">
-        {['KASKO', 'TRAFIK'].map(pg => (
-          <button
-            key={pg}
-            onClick={() => setProductGroup(pg)}
-            className={`px-5 py-1.5 rounded-md text-xs font-semibold transition-all ${
-              productGroup === pg
-                ? 'bg-white dark:bg-white/15 text-slate-800 dark:text-white shadow-sm'
-                : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-            }`}
-          >
-            {pg}
-          </button>
-        ))}
-      </div>
+      <ProductGroupToggle value={productGroup} onChange={setProductGroup} />
+      <OptionalProductToggle
+        productGroup={productGroup}
+        value={filter.includeOptionalProduct}
+        onChange={setIncludeOptionalProduct}
+      />
       <DetailFilterModal productGroup={productGroup} value={filter} onChange={setFilter} />
       {hasPermission('City.Report.Export') && (
         <ReportExportButton
           exportFn={() => exportCityReport(productGroup,filter)}
-          fileName={`IlRaporu_${productGroup}_${today}.pdf`}
         />
       )}
     </div>

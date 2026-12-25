@@ -34,6 +34,7 @@ public interface ICustomSegmentDbRepository
         int segmentId,
         DateTime startDate,
         DateTime endDate,
+        bool includeOptionalProduct,
         CancellationToken cancellationToken = default);
     
     Task<List<SegmentResultDto>> GetHistoryAsync(

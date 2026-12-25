@@ -2,18 +2,18 @@ using Dapper;
 using DataAnalysis.Application.Common.Enums;
 using DataAnalysis.Application.Features.CustomSegment.Abstractions;
 using DataAnalysis.Application.Features.CustomSegment.Dtos;
-using DataAnalysis.Infrastructure.Octopus;
+using DataAnalysis.Infrastructure.SourceDb;
 
 namespace DataAnalysis.Infrastructure.Repositories;
 
 public class CustomSegmentRepository : ICustomSegmentRepository
 {
-    private readonly OctopusConnection _octopus;
-    private static readonly string Table = OctopusConnection.PolicyTable;
+    private readonly SourceDbConnection _source;
+    private static readonly string Table = SourceDbConnection.PolicyTable;
 
-    public CustomSegmentRepository(OctopusConnection octopus)
+    public CustomSegmentRepository(SourceDbConnection source)
     {
-        _octopus = octopus;
+        _source = source;
     }
 
     public async Task<List<SegmentDriftWeekDto>> CalculateDriftAsync(
@@ -21,6 +21,7 @@ public class CustomSegmentRepository : ICustomSegmentRepository
         SegmentFilterDto filters,
         DateTime startDate,
         DateTime endDate,
+        bool includeOptionalProduct,
         CancellationToken cancellationToken = default)
     {
         // SQL REMOVED (template).
@@ -34,6 +35,7 @@ public class CustomSegmentRepository : ICustomSegmentRepository
 
     public async Task<SegmentOptionsDto> GetOptionsAsync(
         ProductGroup productGroup,
+        bool includeOptionalProduct,
         CancellationToken cancellationToken = default)
     {
         // SQL REMOVED (template).

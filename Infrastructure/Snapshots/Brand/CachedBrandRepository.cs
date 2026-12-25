@@ -25,7 +25,7 @@ public class CachedBrandRepository : IBrandRepository
         if (!filter.IsEmpty)
             return _inner.GetKpiAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(BrandSnapshotKeys.Kpi(productGroup),
+        return _reader.GetOrLiveAsync(BrandSnapshotKeys.Kpi(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetKpiAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -34,7 +34,7 @@ public class CachedBrandRepository : IBrandRepository
         if (!filter.IsEmpty)
             return _inner.GetListAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(BrandSnapshotKeys.List(productGroup),
+        return _reader.GetOrLiveAsync(BrandSnapshotKeys.List(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetListAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -43,7 +43,7 @@ public class CachedBrandRepository : IBrandRepository
         if (!filter.IsEmpty)
             return _inner.GetHeatmapAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(BrandSnapshotKeys.Heatmap(productGroup),
+        return _reader.GetOrLiveAsync(BrandSnapshotKeys.Heatmap(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetHeatmapAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -53,7 +53,7 @@ public class CachedBrandRepository : IBrandRepository
         if (!filter.IsEmpty)
             return _inner.GetTrendAsync(productGroup, brand, filter, cancellationToken);
 
-        return _lazyCache.GetOrAddAsync(BrandSnapshotKeys.Trend(productGroup, brand),
+        return _lazyCache.GetOrAddAsync(BrandSnapshotKeys.Trend(productGroup, brand) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetTrendAsync(productGroup, brand, filter, c), cancellationToken);
     }
 
@@ -62,14 +62,7 @@ public class CachedBrandRepository : IBrandRepository
         if (!filter.IsEmpty)
             return _inner.GetModelsAsync(productGroup, brand, filter, cancellationToken);
 
-        return _lazyCache.GetOrAddAsync(BrandSnapshotKeys.Models(productGroup, brand),
+        return _lazyCache.GetOrAddAsync(BrandSnapshotKeys.Models(productGroup, brand) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetModelsAsync(productGroup, brand, filter, c), cancellationToken);
-    }
-
-    private async Task<T> GetOrLiveAsync<T>(string key, Func<CancellationToken, Task<T>> live, CancellationToken cancellationToken)
-        where T : class
-    {
-        var cached = await _reader.GetAsync<T>(key, cancellationToken);
-        return cached ?? await live(cancellationToken);
     }
 }

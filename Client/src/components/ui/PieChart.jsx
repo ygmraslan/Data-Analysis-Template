@@ -1,5 +1,6 @@
 import { PieChart as RechartsPie, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
 import { getLastWeekRange } from '../../utils/formatDate'
+import ChartTooltip from './ChartTooltip'
 
 const COLORS = [
   '#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6',
@@ -10,10 +11,10 @@ const CustomTooltip = ({ active, payload }) => {
   if (!active || !payload?.length) return null
   const { name, value } = payload[0]
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 shadow-lg text-xs">
+    <ChartTooltip className="text-xs">
       <span className="text-slate-700 dark:text-slate-200 font-semibold">{name}</span>
       <span className="text-slate-500 dark:text-slate-400 ml-2">%{value}</span>
-    </div>
+    </ChartTooltip>
   )
 }
 
@@ -31,12 +32,12 @@ export default function PieChart({ items = [], title, topN = 5 }) {
 
   return (
     <div>
-    {title && (
-      <div className="mb-4">
-        <p className="text-sm font-semibold text-slate-800 dark:text-white">{title}</p>
-        <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">{weekRange}</p>
-      </div>
-    )}
+      {title && (
+        <div className="mb-4">
+          <p className="text-sm font-semibold text-slate-800 dark:text-white">{title}</p>
+          <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">{weekRange}</p>
+        </div>
+      )}
 
       <div className="flex items-center gap-4">
         {/* Donut */}

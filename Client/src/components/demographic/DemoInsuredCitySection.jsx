@@ -3,6 +3,8 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 
 import * as demoApi from '../../api/demoApi'
 import { getLastWeekRange } from '../../utils/formatDate'
 import { SkeletonBlock, SkeletonCard } from '../ui/Skeleton'
+import Card from '../ui/Card'
+import ChartTooltip, { TooltipValue } from '../ui/ChartTooltip'
 
 const Skeleton = () => (
   <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -18,13 +20,13 @@ const CustomTooltip = ({ active, payload, metric }) => {
   if (!active || !payload?.length) return null
   const item = payload[0].payload
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 shadow-lg">
+    <ChartTooltip>
       <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">{item.label}</p>
-      <p className="text-sm font-bold text-slate-900 dark:text-white mt-1">
+      <TooltipValue className="mt-1">
         {metric === 'policyCount' ? formatCount(item.policyCount) + ' poliçe' : formatMoney(item.netPremium)}
-      </p>
+      </TooltipValue>
       <p className="text-xs text-slate-400">%{item.ratio?.toFixed(1)} pay</p>
-    </div>
+    </ChartTooltip>
   )
 }
 
@@ -56,7 +58,7 @@ export default function DemoInsuredCitySection({ productGroup, filter }) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       {/* Sol: Grafik */}
-      <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+      <Card>
         <div className="flex items-center justify-between mb-1">
           <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Sigortalı İli Dağılımı — Top 10</p>
           <div className="flex bg-slate-100 dark:bg-white/5 rounded-lg p-0.5">
@@ -112,10 +114,10 @@ export default function DemoInsuredCitySection({ productGroup, filter }) {
             </Bar>
           </BarChart>
         </ResponsiveContainer>
-      </div>
+      </Card>
 
       {/* Sağ: Değerler Tablosu */}
-      <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+      <Card>
         <div className="flex items-center justify-between mb-1">
           <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Detay Tablosu</p>
         </div>
@@ -164,7 +166,7 @@ export default function DemoInsuredCitySection({ productGroup, filter }) {
             </tbody>
           </table>
         </div>
-      </div>
+      </Card>
     </div>
   )
 }

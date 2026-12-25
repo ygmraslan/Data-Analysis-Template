@@ -8,6 +8,7 @@ public class ExecAiCache
     public DateTime WeekEnd { get; set; }
     public string ProductType { get; set; } = string.Empty;
     public string ModelType { get; set; } = string.Empty; 
+    public bool IncludeOptionalProduct { get; set; }
     public string SummaryJson { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public int? CreatedByUserId { get; set; }

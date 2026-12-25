@@ -10,6 +10,8 @@ using DataAnalysis.Application.Features.Brand.Queries.GetBrandHeatmap;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using DataAnalysis.Application.Common.Export;
+using DataAnalysis.Application.Common;
 
 namespace DataAnalysis.API.Controllers;
 
@@ -80,12 +82,12 @@ public class BrandController : BaseController
         [FromQuery] ProductGroup productGroup = ProductGroup.KASKO,
         [FromQuery] DetailFilterQuery? filter = null)
     {
-        var domainFilter = (filter ?? new()).ToDomain();
-        var summary      = FilterSummary.Build(domainFilter, productGroup);
+        var (domainFilter, summary) = ResolveFilter(filter, productGroup);
 
         var data     = await _mediator.Send(new GetBrandHeatmapQuery { ProductGroup = productGroup, Filter = domainFilter });
         var bytes    = _excelExportService.BuildBrandHeatmapExport(data, productGroup.ToString(), summary);
-        var fileName = $"MarkaHeatmap_{productGroup}_{DateTime.Today:yyyyMMdd}.xlsx";
+        var (donemBas, donemSon) = WeekBoundaries.FromToday().HeatmapRange;
+        var fileName = ExportFileName.Build("MarkaHeatmap", productGroup, domainFilter, donemBas, donemSon, "xlsx");
         return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
     }
 
@@ -95,8 +97,7 @@ public class BrandController : BaseController
         [FromQuery] ProductGroup productGroup = ProductGroup.KASKO,
         [FromQuery] DetailFilterQuery? filter = null)
     {
-        var domainFilter = (filter ?? new()).ToDomain();
-        var summary      = FilterSummary.Build(domainFilter, productGroup);
+        var (domainFilter, summary) = ResolveFilter(filter, productGroup);
 
         var kpi     = await _mediator.Send(new GetBrandKpiQuery { ProductGroup = productGroup, Filter = domainFilter });
         var brand   = kpi.DefaultBrand;
@@ -105,7 +106,8 @@ public class BrandController : BaseController
         var heatmap = await _mediator.Send(new GetBrandHeatmapQuery { ProductGroup = productGroup, Filter = domainFilter });
 
         var bytes    = _pdfExportService.BuildBrandReport(kpi, trend, models, heatmap, productGroup.ToString(), brand, summary);
-        var fileName = $"MarkaRaporu_{brand}_{productGroup}_{DateTime.Today:yyyyMMdd}.pdf";
+        var (donemBas, donemSon) = WeekBoundaries.FromToday().LastWeekRange;
+        var fileName = ExportFileName.Build("MarkaRaporu", productGroup, domainFilter, donemBas, donemSon, "pdf", brand);
         return File(bytes, "application/pdf", fileName);
     }
 }

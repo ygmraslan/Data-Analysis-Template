@@ -2,10 +2,13 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import * as agencyApi from '../../api/agencyApi'
 import { getEightWeekRange } from '../../utils/formatDate'
-import { SkeletonBlock } from '../ui/Skeleton'
+import { SkeletonBlock, SkeletonCard } from '../ui/Skeleton'
+import Card from '../ui/Card'
+import ChartTooltip, { TooltipValue } from '../ui/ChartTooltip'
+import { matchesSearch } from '../../utils/textSearch'
 
 const TrendSkeleton = () => (
-  <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+  <SkeletonCard>
     <div className="flex items-center justify-between mb-4">
       <SkeletonBlock width="w-40" height="h-4" />
       <SkeletonBlock width="w-48" height="h-8" rounded="rounded-lg" />
@@ -21,19 +24,18 @@ const TrendSkeleton = () => (
         {[1,2,3,4].map(i => <SkeletonBlock key={i} width="w-full" height="h-20" rounded="rounded-lg" />)}
       </div>
     </div>
-  </div>
+  </SkeletonCard>
 )
 
 // Custom Tooltip - diğer sayfalarla uyumlu
 const CustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 shadow-lg">
-      <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">{label}</p>
-      <p className="text-sm font-bold text-slate-900 dark:text-white">
+    <ChartTooltip label={label}>
+      <TooltipValue>
         ₺{Number(payload[0].value).toLocaleString('tr-TR', { maximumFractionDigits: 0 })}
-      </p>
-    </div>
+      </TooltipValue>
+    </ChartTooltip>
   )
 }
 
@@ -51,8 +53,7 @@ function AgencySearchDropdown({ agencyList, selectedAgency, onChange }) {
   }, [])
 
   const filtered = agencyList.filter(a =>
-    a.agencyName.toLowerCase().includes(search.toLowerCase()) ||
-    a.agencyCode.toLowerCase().includes(search.toLowerCase())
+    matchesSearch(search, a.agencyName, a.agencyCode)
   )
 
   const selected = agencyList.find(a => a.agencyCode === selectedAgency)
@@ -216,7 +217,7 @@ export default function AgencyTrendSection({ productGroup, selectedAgency, onAge
   if (error) return <div className="flex items-center justify-center py-10 text-sm text-red-400">{error}</div>
 
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+    <Card className="overflow-visible">
 
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
@@ -342,6 +343,6 @@ export default function AgencyTrendSection({ productGroup, selectedAgency, onAge
         </div>
 
       </div>
-    </div>
+    </Card>
   )
 }

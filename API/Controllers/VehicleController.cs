@@ -12,6 +12,8 @@ using DataAnalysis.Application.Features.Vehicle.Queries.GetVehicleSegment;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using DataAnalysis.Application.Common.Export;
+using DataAnalysis.Application.Common;
 
 namespace DataAnalysis.API.Controllers;
 
@@ -108,12 +110,12 @@ public class VehicleController : BaseController
         [FromQuery] ProductGroup productGroup = ProductGroup.KASKO,
         [FromQuery] DetailFilterQuery? filter = null)
     {
-        var domainFilter = (filter ?? new()).ToDomain();
-        var summary      = FilterSummary.Build(domainFilter, productGroup);
+        var (domainFilter, summary) = ResolveFilter(filter, productGroup);
 
         var data     = await _mediator.Send(new GetVehicleHeatmapQuery { ProductGroup = productGroup, HeatmapType = VehicleHeatmapType.Age, Filter = domainFilter });
         var bytes    = _excelExportService.BuildVehicleHeatmapExport(data, "Araç Yaşı", productGroup.ToString(), summary);
-        var fileName = $"AracYasiHeatmap_{productGroup}_{DateTime.Today:yyyyMMdd}.xlsx";
+        var (donemBas, donemSon) = WeekBoundaries.FromToday().HeatmapRange;
+        var fileName = ExportFileName.Build("AracYasiHeatmap", productGroup, domainFilter, donemBas, donemSon, "xlsx");
         return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
     }
 
@@ -123,12 +125,12 @@ public class VehicleController : BaseController
         [FromQuery] ProductGroup productGroup = ProductGroup.KASKO,
         [FromQuery] DetailFilterQuery? filter = null)
     {
-        var domainFilter = (filter ?? new()).ToDomain();
-        var summary      = FilterSummary.Build(domainFilter, productGroup);
+        var (domainFilter, summary) = ResolveFilter(filter, productGroup);
 
         var data     = await _mediator.Send(new GetVehicleHeatmapQuery { ProductGroup = productGroup, HeatmapType = VehicleHeatmapType.Price, Filter = domainFilter });
         var bytes    = _excelExportService.BuildVehicleHeatmapExport(data, "Araç Bedeli", productGroup.ToString(), summary);
-        var fileName = $"AracBedeliHeatmap_{productGroup}_{DateTime.Today:yyyyMMdd}.xlsx";
+        var (donemBas, donemSon) = WeekBoundaries.FromToday().HeatmapRange;
+        var fileName = ExportFileName.Build("AracBedeliHeatmap", productGroup, domainFilter, donemBas, donemSon, "xlsx");
         return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
     }
 
@@ -138,8 +140,7 @@ public class VehicleController : BaseController
         [FromQuery] ProductGroup productGroup = ProductGroup.KASKO,
         [FromQuery] DetailFilterQuery? filter = null)
     {
-        var domainFilter = (filter ?? new()).ToDomain();
-        var summary      = FilterSummary.Build(domainFilter, productGroup);
+        var (domainFilter, summary) = ResolveFilter(filter, productGroup);
 
         var kpi          = await _mediator.Send(new GetVehicleKpiQuery    { ProductGroup = productGroup, Filter = domainFilter });
         var age          = await _mediator.Send(new GetVehicleAgeQuery    { ProductGroup = productGroup, Grouped = true, Filter = domainFilter });
@@ -152,7 +153,8 @@ public class VehicleController : BaseController
         var priceTrend   = await _mediator.Send(new GetVehicleTrendQuery   { ProductGroup = productGroup, TrendType = VehicleTrendType.Price, Group = kpi.TopGainerPrice ?? string.Empty, Filter = domainFilter });
 
         var bytes    = _pdfExportService.BuildVehicleReport(kpi, age, price, body, segment, ageHeatmap, priceHeatmap, ageTrend, priceTrend, productGroup.ToString(), summary);
-        var fileName = $"AracRaporu_{productGroup}_{DateTime.Today:yyyyMMdd}.pdf";
+        var (donemBas, donemSon) = WeekBoundaries.FromToday().LastWeekRange;
+        var fileName = ExportFileName.Build("AracRaporu", productGroup, domainFilter, donemBas, donemSon, "pdf");
         return File(bytes, "application/pdf", fileName);
     }
 }

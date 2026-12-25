@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { getExecBrandAge } from '../../api/execSummaryApi'
+import Card from '../ui/Card'
 import { SkeletonBlock, SkeletonCard } from '../ui/Skeleton'
 
 const BrandAgeSkeleton = () => (
@@ -87,7 +88,7 @@ const AGE_GROUPS = [
   { key: 'age16Plus', label: '16+' },
 ]
 
-export default function ExecBrandAgeSection({ productGroup, startDate, endDate }) {
+export default function ExecBrandAgeSection({ productGroup, startDate, endDate, includeOptionalProduct }) {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -96,11 +97,11 @@ export default function ExecBrandAgeSection({ productGroup, startDate, endDate }
     if (!startDate || !endDate) return
     setLoading(true)
     setError('')
-    getExecBrandAge(productGroup, startDate, endDate)
+    getExecBrandAge(productGroup, startDate, endDate, includeOptionalProduct)
       .then(res => setData(res.data))
       .catch(() => setError('Veri yüklenemedi.'))
       .finally(() => setLoading(false))
-  }, [productGroup, startDate, endDate])
+  }, [productGroup, startDate, endDate, includeOptionalProduct])
 
   if (!startDate || !endDate) return null
   if (loading) return <BrandAgeSkeleton />
@@ -154,7 +155,7 @@ export default function ExecBrandAgeSection({ productGroup, startDate, endDate }
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
       {/* Sol: Top 10 Marka Dağılımı */}
-      <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5 flex flex-col">
+      <Card className="flex flex-col">
         <div className="mb-4">
           <p className="text-sm font-semibold text-slate-800 dark:text-white">Top 10 Marka Dağılımı</p>
           <p className="text-xs text-slate-400 mt-0.5">{formatDateRange(startDate, endDate)}</p>
@@ -205,10 +206,10 @@ export default function ExecBrandAgeSection({ productGroup, startDate, endDate }
             {generateSummary()}
           </p>
         </div>
-      </div>
+      </Card>
 
       {/* Sağ: Marka × Araç Yaşı Matrisi */}
-      <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5 flex flex-col">
+      <Card className="flex flex-col">
         <div className="flex items-center justify-between mb-1">
           <p className="text-sm font-semibold text-slate-800 dark:text-white">Marka × Araç Yaşı Matrisi</p>
           {/* Renk skalası - sağ üstte */}
@@ -275,7 +276,7 @@ export default function ExecBrandAgeSection({ productGroup, startDate, endDate }
             </tbody>
           </table>
         </div>
-      </div>
+      </Card>
     </div>
   )
 }

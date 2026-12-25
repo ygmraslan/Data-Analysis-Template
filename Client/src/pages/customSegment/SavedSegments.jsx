@@ -5,6 +5,8 @@ import PageTitle from '../../components/ui/PageTitle'
 import SavedSegmentsList from '../../components/customSegment/SavedSegmentsList'
 import SavedComparisonsList from '../../components/customSegment/SavedComparisonsList'
 import { HiPlus } from 'react-icons/hi'
+import useDetailFilterStore from '../../store/detailFilterStore'
+import OptionalProductToggle from '../../components/filters/OptionalProductToggle'
 
 const PRODUCT_GROUPS = [
   { value: 'KASKO', label: 'KASKO' },
@@ -27,6 +29,10 @@ export default function SavedSegments() {
   const navigate = useNavigate()
 
   const [productGroup, setProductGroup] = useState('KASKO')
+
+  // OPTIONAL kapsamı segment çalıştırmaya girer; panel geneli ayarla aynı store'dan okunur.
+  const includeOptionalProduct    = useDetailFilterStore(s => s.filter.includeOptionalProduct)
+  const setIncludeOptionalProduct = useDetailFilterStore(s => s.setIncludeOptionalProduct)
   const [activeTab, setActiveTab] = useState('segments')
   const [search, setSearch] = useState('')
   const [segmentCount, setSegmentCount] = useState(null)
@@ -117,6 +123,12 @@ export default function SavedSegments() {
               </button>
             ))}
           </div>
+
+          <OptionalProductToggle
+            productGroup={productGroup}
+            value={includeOptionalProduct}
+            onChange={setIncludeOptionalProduct}
+          />
         </div>
 
         <div className="p-4 md:p-6">

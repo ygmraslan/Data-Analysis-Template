@@ -17,15 +17,19 @@ public class CitySnapshotSource : ISnapshotSource
     public async Task BuildAsync(ISnapshotWriter writer, CancellationToken cancellationToken = default)
     {
         foreach (ProductGroup pg in Enum.GetValues<ProductGroup>())
+        foreach (var include in SnapshotVariant.ModesFor(pg))
         {
-            await writer.WriteAsync(CitySnapshotKeys.Kpi(pg),
-                await _repository.GetKpiAsync(pg, new DetailFilter(), cancellationToken), cancellationToken);
+            var filter = new DetailFilter { IncludeOptionalProduct = include };
+            var sfx    = SnapshotVariant.Suffix(pg, include);
 
-            await writer.WriteAsync(CitySnapshotKeys.List(pg),
-                await _repository.GetListAsync(pg, new DetailFilter(), cancellationToken), cancellationToken);
+            await writer.WriteAsync(CitySnapshotKeys.Kpi(pg) + sfx,
+                await _repository.GetKpiAsync(pg, filter, cancellationToken), cancellationToken);
 
-            await writer.WriteAsync(CitySnapshotKeys.Heatmap(pg),
-                await _repository.GetHeatmapAsync(pg, new DetailFilter(), cancellationToken), cancellationToken);
+            await writer.WriteAsync(CitySnapshotKeys.List(pg) + sfx,
+                await _repository.GetListAsync(pg, filter, cancellationToken), cancellationToken);
+
+            await writer.WriteAsync(CitySnapshotKeys.Heatmap(pg) + sfx,
+                await _repository.GetHeatmapAsync(pg, filter, cancellationToken), cancellationToken);
         }
     }
 }

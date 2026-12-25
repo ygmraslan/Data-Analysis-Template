@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { getExecDrift } from '../../api/execSummaryApi'
 import TrendSparkline from '../ui/TrendSparkline'
+import Card from '../ui/Card'
 import { SkeletonBlock, SkeletonCard, SkeletonChart } from '../ui/Skeleton'
 
 const DriftSkeleton = () => (
@@ -101,7 +102,7 @@ function generateSummary(seg1Info, seg2Info, seg1Start, seg1End, seg2Start, seg2
   return parts.join('. ') + '.'
 }
 
-export default function ExecDriftSection({ productGroup, startDate, endDate }) {
+export default function ExecDriftSection({ productGroup, startDate, endDate, includeOptionalProduct }) {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -110,11 +111,11 @@ export default function ExecDriftSection({ productGroup, startDate, endDate }) {
     if (!startDate || !endDate) return
     setLoading(true)
     setError('')
-    getExecDrift(productGroup, startDate, endDate)
+    getExecDrift(productGroup, startDate, endDate, includeOptionalProduct)
       .then(res => setData(res.data))
       .catch(() => setError('Veri yüklenemedi.'))
       .finally(() => setLoading(false))
-  }, [productGroup, startDate, endDate])
+  }, [productGroup, startDate, endDate, includeOptionalProduct])
 
   if (!startDate || !endDate) return null
   if (loading) return <DriftSkeleton />
@@ -165,115 +166,115 @@ export default function ExecDriftSection({ productGroup, startDate, endDate }) {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      {/* Sol: Trend Grafiği */}
-      <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
-        <div className="flex items-center justify-between mb-1">
-          <p className="text-sm font-semibold text-slate-800 dark:text-white">Segment Drift Trendi</p>
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5">
-              <div className="w-4 h-0.5 rounded bg-red-500" />
-              <span className="text-xs text-slate-400">Seg.1</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <div className="w-4 h-px" style={{ borderTop: '2px dashed #F59E0B' }} />
-              <span className="text-xs text-slate-400">Seg.2</span>
+        {/* Sol: Trend Grafiği */}
+        <Card>
+          <div className="flex items-center justify-between mb-1">
+            <p className="text-sm font-semibold text-slate-800 dark:text-white">Segment Drift Trendi</p>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1.5">
+                <div className="w-4 h-0.5 rounded bg-red-500" />
+                <span className="text-xs text-slate-400">Seg.1</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <div className="w-4 h-px" style={{ borderTop: '2px dashed #F59E0B' }} />
+                <span className="text-xs text-slate-400">Seg.2</span>
+              </div>
             </div>
           </div>
-        </div>
-        <p className="text-xs text-slate-400 mb-4">
-          {formatDateRange(firstWeek?.weekStart, lastWeek?.weekStart)} · {trend.length} hafta
-        </p>
-        
-        <TrendSparkline data={chartData} series={trendSeries} suffix="%" showSlope={false} />
-        
-        {/* Özet cümlesi - eğim yerine */}
-        <div className={`mt-3 px-3 py-2 rounded-lg ${
-          parseFloat(seg1Info.multiple) >= 2 
-            ? 'bg-red-50 dark:bg-red-500/10' 
-            : parseFloat(seg1Info.multiple) >= 1.3 
-              ? 'bg-amber-50 dark:bg-amber-500/10' 
-              : 'bg-slate-50 dark:bg-white/5'
-        }`}>
-          <p className={`text-xs ${
-            parseFloat(seg1Info.multiple) >= 2 
-              ? 'text-red-600 dark:text-red-300' 
-              : parseFloat(seg1Info.multiple) >= 1.3 
-                ? 'text-amber-600 dark:text-amber-300' 
-                : 'text-slate-500 dark:text-slate-400'
-          }`}>
-            {summaryText}
+          <p className="text-xs text-slate-400 mb-4">
+            {formatDateRange(firstWeek?.weekStart, lastWeek?.weekStart)} · {trend.length} hafta
           </p>
-        </div>
-        
-        {/* Segment Özet Kartları */}
-        <div className="grid grid-cols-2 gap-3 mt-3">
-          <div className="bg-slate-50 dark:bg-white/5 rounded-lg p-3">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Segment 1</span>
-              <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${seg1Info.badgeBg} ${seg1Info.badgeText}`}>
-                {seg1Info.direction} {seg1Info.label}
-              </span>
-            </div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-xl font-bold text-red-500">{seg1Info.multiple}×</span>
-              <span className="text-xs text-slate-400">%{seg1Start} → %{seg1End}</span>
-            </div>
+          
+          <TrendSparkline data={chartData} series={trendSeries} suffix="%" showSlope={false} />
+          
+          {/* Özet cümlesi - eğim yerine */}
+          <div className={`mt-3 px-3 py-2 rounded-lg ${
+            parseFloat(seg1Info.multiple) >= 2 
+              ? 'bg-red-50 dark:bg-red-500/10' 
+              : parseFloat(seg1Info.multiple) >= 1.3 
+                ? 'bg-amber-50 dark:bg-amber-500/10' 
+                : 'bg-slate-50 dark:bg-white/5'
+          }`}>
+            <p className={`text-xs ${
+              parseFloat(seg1Info.multiple) >= 2 
+                ? 'text-red-600 dark:text-red-300' 
+                : parseFloat(seg1Info.multiple) >= 1.3 
+                  ? 'text-amber-600 dark:text-amber-300' 
+                  : 'text-slate-500 dark:text-slate-400'
+            }`}>
+              {summaryText}
+            </p>
           </div>
           
-          <div className="bg-slate-50 dark:bg-white/5 rounded-lg p-3">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Segment 2</span>
-              <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${seg2Info.badgeBg} ${seg2Info.badgeText}`}>
-                {seg2Info.direction} {seg2Info.label}
-              </span>
+          {/* Segment Özet Kartları */}
+          <div className="grid grid-cols-2 gap-3 mt-3">
+            <div className="bg-slate-50 dark:bg-white/5 rounded-lg p-3">
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Segment 1</span>
+                <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${seg1Info.badgeBg} ${seg1Info.badgeText}`}>
+                  {seg1Info.direction} {seg1Info.label}
+                </span>
+              </div>
+              <div className="flex items-baseline gap-2">
+                <span className="text-xl font-bold text-red-500">{seg1Info.multiple}×</span>
+                <span className="text-xs text-slate-400">%{seg1Start} → %{seg1End}</span>
+              </div>
             </div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-xl font-bold text-amber-500">{seg2Info.multiple}×</span>
-              <span className="text-xs text-slate-400">%{seg2Start} → %{seg2End}</span>
+            
+            <div className="bg-slate-50 dark:bg-white/5 rounded-lg p-3">
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Segment 2</span>
+                <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${seg2Info.badgeBg} ${seg2Info.badgeText}`}>
+                  {seg2Info.direction} {seg2Info.label}
+                </span>
+              </div>
+              <div className="flex items-baseline gap-2">
+                <span className="text-xl font-bold text-amber-500">{seg2Info.multiple}×</span>
+                <span className="text-xs text-slate-400">%{seg2Start} → %{seg2End}</span>
+              </div>
             </div>
           </div>
-        </div>
-      </div>
+        </Card>
 
-      {/* Sağ: Haftalık Drift Tablosu */}
-      <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
-        <p className="text-sm font-semibold text-slate-800 dark:text-white mb-4">Haftalık Drift Tablosu</p>
-        
-        <table className="w-full text-xs">
-          <thead>
-            <tr className="border-b border-slate-100 dark:border-white/6">
-              <th className="text-left py-2 text-slate-500 dark:text-slate-400 font-medium">Hafta</th>
-              <th className="text-right py-2 text-slate-500 dark:text-slate-400 font-medium">Toplam</th>
-              <th className="text-right py-2 text-red-500 font-medium">S1 Pay</th>
-              <th className="text-right py-2 text-amber-500 font-medium">S2 Pay</th>
-            </tr>
-          </thead>
-          <tbody>
-            {trend.map((week, i) => {
-              const isLast = i === trend.length - 1
-              return (
-                <tr 
-                  key={i} 
-                  className={`border-b border-slate-50 dark:border-white/4 ${isLast ? 'bg-amber-50/50 dark:bg-amber-500/5' : ''}`}
-                >
-                  <td className={`py-2 text-slate-600 dark:text-slate-300 ${isLast ? 'font-semibold' : ''}`}>
-                    {formatWeekRange(week.weekStart)}
-                  </td>
-                  <td className={`py-2 text-right text-slate-600 dark:text-slate-300 ${isLast ? 'font-semibold' : ''}`}>
-                    {week.totalPolicy?.toLocaleString('tr-TR')}
-                  </td>
-                  <td className={`py-2 text-right text-red-500 ${isLast ? 'font-semibold' : ''}`}>
-                    %{week.seg1Share}
-                  </td>
-                  <td className={`py-2 text-right text-amber-500 ${isLast ? 'font-semibold' : ''}`}>
-                    %{week.seg2Share}
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
+        {/* Sağ: Haftalık Drift Tablosu */}
+        <Card>
+          <p className="text-sm font-semibold text-slate-800 dark:text-white mb-4">Haftalık Drift Tablosu</p>
+          
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="border-b border-slate-100 dark:border-white/6">
+                <th className="text-left py-2 text-slate-500 dark:text-slate-400 font-medium">Hafta</th>
+                <th className="text-right py-2 text-slate-500 dark:text-slate-400 font-medium">Toplam</th>
+                <th className="text-right py-2 text-red-500 font-medium">S1 Pay</th>
+                <th className="text-right py-2 text-amber-500 font-medium">S2 Pay</th>
+              </tr>
+            </thead>
+            <tbody>
+              {trend.map((week, i) => {
+                const isLast = i === trend.length - 1
+                return (
+                  <tr 
+                    key={i} 
+                    className={`border-b border-slate-50 dark:border-white/4 ${isLast ? 'bg-amber-50/50 dark:bg-amber-500/5' : ''}`}
+                  >
+                    <td className={`py-2 text-slate-600 dark:text-slate-300 ${isLast ? 'font-semibold' : ''}`}>
+                      {formatWeekRange(week.weekStart)}
+                    </td>
+                    <td className={`py-2 text-right text-slate-600 dark:text-slate-300 ${isLast ? 'font-semibold' : ''}`}>
+                      {week.totalPolicy?.toLocaleString('tr-TR')}
+                    </td>
+                    <td className={`py-2 text-right text-red-500 ${isLast ? 'font-semibold' : ''}`}>
+                      %{week.seg1Share}
+                    </td>
+                    <td className={`py-2 text-right text-amber-500 ${isLast ? 'font-semibold' : ''}`}>
+                      %{week.seg2Share}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </Card>
       </div>
     </div>
   )

@@ -4,8 +4,11 @@ import { getComparisons, getComparisonById, deleteComparison, runComparison } fr
 import ConfirmModal from '../ui/ConfirmModal'
 import ComparisonCard from './ComparisonCard'
 import { HiPlus, HiSearch } from 'react-icons/hi'
+import useDetailFilterStore from '../../store/detailFilterStore'
+import { matchesSearch } from '../../utils/textSearch'
 
 export default function SavedComparisonsList({ productGroup, search, onCreateClick, onCountChange }) {
+  const includeOptionalProduct = useDetailFilterStore(s => s.filter.includeOptionalProduct)
   const { hasPermission } = usePermission()
 
   const [comparisons, setComparisons] = useState([])
@@ -35,7 +38,7 @@ export default function SavedComparisonsList({ productGroup, search, onCreateCli
   }, [load])
 
   const filtered = comparisons.filter(c =>
-    c.name.toLowerCase().includes(search.toLowerCase())
+    matchesSearch(search, c.name)
   )
 
   const handleToggleExpand = async (id) => {
@@ -59,7 +62,7 @@ export default function SavedComparisonsList({ productGroup, search, onCreateCli
     if (!weekStart || !weekEnd) return
     setRunningId(comparison.id)
     try {
-      const res = await runComparison(comparison.id, weekStart, weekEnd)
+      const res = await runComparison(comparison.id, weekStart, weekEnd, includeOptionalProduct)
       const data = res.data
 
       setDetails(prev => ({ ...prev, [comparison.id]: data }))

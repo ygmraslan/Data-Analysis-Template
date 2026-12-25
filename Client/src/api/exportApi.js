@@ -48,3 +48,21 @@ export const exportAgencyHeatmap = (productGroup = 'KASKO', filter = null) =>
 
 export const exportAgencyReport = (productGroup = 'KASKO', filter = null) =>
   blob('/agency/export/report', productGroup, filter)
+
+export const exportConversionSummary = (startDate, endDate, mebdeDahil) =>
+  axiosInstance.get('/conversion/export/summary', {
+    params: { startDate, endDate, mebdeDahil },
+    responseType: 'blob',
+  })
+
+export const exportConversionDetail = (startDate, endDate, sortBy, mebdeDahil) =>
+  axiosInstance.get('/conversion/export/detail', {
+    params: { startDate, endDate, sortBy, mebdeDahil },
+    responseType: 'blob',
+  })
+
+export const exportConversionYearly = (yil, mebdeDahil) =>
+  axiosInstance.get('/conversion/export/yearly', {
+    params: { yil, mebdeDahil },
+    responseType: 'blob',
+  })

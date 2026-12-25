@@ -1,13 +1,16 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import * as brandApi from '../../api/brandApi'
-import { SkeletonBlock } from '../ui/Skeleton'
+import { SkeletonBlock, SkeletonCard } from '../ui/Skeleton'
+import Card from '../ui/Card'
+import ChartTooltip, { TooltipValue } from '../ui/ChartTooltip'
+import { matchesSearch } from '../../utils/textSearch'
 
 const CHART_COLOR = '#10b981'
 
 const TrendSkeleton = () => (
   <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+    <SkeletonCard>
       <div className="flex justify-between items-center mb-4">
         <SkeletonBlock width="w-40" height="h-4" />
         <SkeletonBlock width="w-32" height="h-8" rounded="rounded-lg" />
@@ -16,23 +19,22 @@ const TrendSkeleton = () => (
       <div className="grid grid-cols-3 gap-3">
         {[1,2,3].map(i => <SkeletonBlock key={i} width="w-full" height="h-12" rounded="rounded-lg" />)}
       </div>
-    </div>
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+    </SkeletonCard>
+    <SkeletonCard>
       <SkeletonBlock width="w-48" height="h-4" className="mb-4" />
       {[1,2,3,4,5,6,7,8].map(i => <SkeletonBlock key={i} width="w-full" height="h-8" className="mb-2" />)}
-    </div>
+    </SkeletonCard>
   </div>
 )
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 shadow-lg">
-      <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">{label}</p>
-      <p className="text-sm font-bold text-slate-900 dark:text-white">
+    <ChartTooltip label={label}>
+      <TooltipValue>
         {Number(payload[0].value).toLocaleString('tr-TR')} Poliçe
-      </p>
-    </div>
+      </TooltipValue>
+    </ChartTooltip>
   )
 }
 
@@ -42,7 +44,7 @@ function BrandSearchDropdown({ brandList, selectedBrand, onChange }) {
   const ref = useRef(null)
 
   const filtered = brandList.filter(b =>
-    b.brand.toLowerCase().includes(query.toLowerCase())
+    matchesSearch(query, b.brand)
   ).slice(0, 50)
 
   useEffect(() => {
@@ -164,7 +166,7 @@ export default function BrandTrendSection({ productGroup, defaultBrand, onBrandC
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
 
       {/* Sol: Trend Grafik */}
-      <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+      <Card className="overflow-visible">
         <div className="flex items-center justify-between mb-4">
           <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Haftalık Poliçe Trendi</p>
           <BrandSearchDropdown
@@ -210,10 +212,10 @@ export default function BrandTrendSection({ productGroup, defaultBrand, onBrandC
             </p>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* Sağ: Haftalık Detay Tablosu */}
-      <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+      <Card>
         <p className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-4">
           8 Haftalık Detay — {selectedBrand}
         </p>
@@ -252,7 +254,7 @@ export default function BrandTrendSection({ productGroup, defaultBrand, onBrandC
             </tbody>
           </table>
         </div>
-      </div>
+      </Card>
 
     </div>
   )

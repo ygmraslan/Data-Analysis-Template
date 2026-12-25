@@ -1,5 +1,7 @@
 using FluentValidation;
 using DataAnalysis.Application.Common.Behaviors;
+using DataAnalysis.Application.Common.Interfaces;
+using DataAnalysis.Application.Features.Users;
 using DataAnalysis.Application.Common.Settings;
 using MediatR;
 using Microsoft.Extensions.Configuration;
@@ -29,6 +31,9 @@ public static class ServiceRegistration
         });
 
         services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
+
+        services.AddScoped<IAuditTrail, AuditTrail>();
+        services.AddScoped<UserManagementAccess>();
 
         return services;
     }

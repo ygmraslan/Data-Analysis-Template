@@ -3,18 +3,18 @@ using DataAnalysis.Application.Common.Enums;
 using DataAnalysis.Application.Common.Filters;
 using DataAnalysis.Application.Features.City.Abstractions;
 using DataAnalysis.Application.Features.City.Dtos;
-using DataAnalysis.Infrastructure.Octopus;
+using DataAnalysis.Infrastructure.SourceDb;
 
 namespace DataAnalysis.Infrastructure.Repositories;
 
 public class CityRepository : ICityRepository
 {
-    private readonly OctopusConnection _octopus;
-    private static readonly string Table = OctopusConnection.PolicyTable;
+    private readonly SourceDbConnection _source;
+    private static readonly string Table = SourceDbConnection.PolicyTable;
 
-    public CityRepository(OctopusConnection octopus)
+    public CityRepository(SourceDbConnection source)
     {
-        _octopus = octopus;
+        _source = source;
     }
 
     private static (DateTime thisWeekStart, DateTime lastWeekStart, DateTime twoWeeksAgoStart, DateTime eightWeeksAgoStart, DateTime nineWeeksAgoStart) GetWeekBoundaries()

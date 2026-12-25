@@ -12,6 +12,8 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using DataAnalysis.Application.Features.Company.Queries.GetStepDistribution;
+using DataAnalysis.Application.Common.Export;
+using DataAnalysis.Application.Common;
 
 namespace DataAnalysis.API.Controllers;
 
@@ -101,12 +103,12 @@ public class CompanyController : BaseController
         [FromQuery] ProductGroup productGroup = ProductGroup.KASKO,
         [FromQuery] DetailFilterQuery? filter = null)
     {
-        var domainFilter = (filter ?? new()).ToDomain();
-        var summary      = FilterSummary.Build(domainFilter, productGroup);
+        var (domainFilter, summary) = ResolveFilter(filter, productGroup);
 
         var data     = await _mediator.Send(new GetCompanyHeatmapQuery(productGroup) { Filter = domainFilter });
         var bytes    = _excelExportService.BuildCompanyHeatmapExport(data, productGroup.ToString(), summary);
-        var fileName = $"SirketGecisHeatmap_{productGroup}_{DateTime.Today:yyyyMMdd}.xlsx";
+        var (donemBas, donemSon) = WeekBoundaries.FromToday().HeatmapRange;
+        var fileName = ExportFileName.Build("SirketGecisHeatmap", productGroup, domainFilter, donemBas, donemSon, "xlsx");
         return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
     }
 
@@ -116,8 +118,7 @@ public class CompanyController : BaseController
         [FromQuery] ProductGroup productGroup = ProductGroup.KASKO,
         [FromQuery] DetailFilterQuery? filter = null)
     {
-        var domainFilter = (filter ?? new()).ToDomain();
-        var summary      = FilterSummary.Build(domainFilter, productGroup);
+        var (domainFilter, summary) = ResolveFilter(filter, productGroup);
 
         var kpi     = await _mediator.Send(new GetCompanyKpiQuery(productGroup) { Filter = domainFilter });
         var list    = await _mediator.Send(new GetCompanyListQuery(productGroup) { Filter = domainFilter });
@@ -127,7 +128,8 @@ public class CompanyController : BaseController
         var heatmap = await _mediator.Send(new GetCompanyHeatmapQuery(productGroup) { Filter = domainFilter });
 
         var bytes    = _pdfExportService.BuildCompanyReport(kpi, list, trend, renewal, profile, heatmap, productGroup.ToString(), summary);
-        var fileName = $"SirketGecisRaporu_{productGroup}_{DateTime.Today:yyyyMMdd}.pdf";
+        var (donemBas, donemSon) = WeekBoundaries.FromToday().LastWeekRange;
+        var fileName = ExportFileName.Build("SirketGecisRaporu", productGroup, domainFilter, donemBas, donemSon, "pdf");
         return File(bytes, "application/pdf", fileName);
     }
 }

@@ -20,6 +20,7 @@ public class ExecAiCacheRepository : IExecAiCacheRepository
         DateTime weekEnd, 
         string productType,
         string modelType,
+        bool includeOptionalProduct,
         CancellationToken cancellationToken = default)
     {
         var utcStart = DateTime.SpecifyKind(weekStart.Date, DateTimeKind.Utc);
@@ -31,7 +32,8 @@ public class ExecAiCacheRepository : IExecAiCacheRepository
                 x.WeekStart == utcStart && 
                 x.WeekEnd == utcEnd && 
                 x.ProductType == productType &&
-                x.ModelType == modelType, 
+                x.ModelType == modelType &&
+                x.IncludeOptionalProduct == includeOptionalProduct, 
                 cancellationToken);
 
         if (entity == null)
@@ -45,6 +47,7 @@ public class ExecAiCacheRepository : IExecAiCacheRepository
         DateTime weekEnd,
         string productType,
         string modelType,
+        bool includeOptionalProduct,
         string summaryJson,
         int? userId,
         CancellationToken cancellationToken = default)
@@ -57,7 +60,8 @@ public class ExecAiCacheRepository : IExecAiCacheRepository
                 x.WeekStart == utcStart && 
                 x.WeekEnd == utcEnd && 
                 x.ProductType == productType &&
-                x.ModelType == modelType, 
+                x.ModelType == modelType &&
+                x.IncludeOptionalProduct == includeOptionalProduct, 
                 cancellationToken);
 
         if (existing != null)
@@ -75,6 +79,7 @@ public class ExecAiCacheRepository : IExecAiCacheRepository
             WeekEnd = utcEnd,
             ProductType = productType,
             ModelType = modelType,
+            IncludeOptionalProduct = includeOptionalProduct,
             SummaryJson = summaryJson,
             CreatedAt = DateTime.UtcNow,
             CreatedByUserId = userId
@@ -116,6 +121,7 @@ public class ExecAiCacheRepository : IExecAiCacheRepository
             WeekEnd = entity.WeekEnd,
             ProductType = entity.ProductType,
             ModelType = entity.ModelType,
+            IncludeOptionalProduct = entity.IncludeOptionalProduct,
             SummaryJson = entity.SummaryJson,
             CreatedAt = entity.CreatedAt,
             UpdatedAt = entity.UpdatedAt

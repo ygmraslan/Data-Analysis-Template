@@ -1,3 +1,5 @@
+using DataAnalysis.Application.Features.AuthLogs.Abstractions;
+using DataAnalysis.Domain.Entities.Logging;
 using DataAnalysis.Application.Common;
 using DataAnalysis.Application.Common.Interfaces;
 using DataAnalysis.Application.Common.Settings;
@@ -12,10 +14,13 @@ namespace DataAnalysis.Application.Features.Auth.Commands.VerifyMfa;
 
 public class VerifyMfaCommandHandler : IRequestHandler<VerifyMfaCommand, Result<VerifyMfaCommandResponse>>
 {
+    private const int MaxFailedMfaAttempts = 5;
+
     private readonly IAuthRepository _authRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ITokenService _tokenService;
     private readonly IMfaService _mfaService;
+    private readonly IAuthLogWriter _authLog;
     private readonly JwtSettings _jwtSettings;
     private readonly ILogger<VerifyMfaCommandHandler> _logger;
 
@@ -24,6 +29,7 @@ public class VerifyMfaCommandHandler : IRequestHandler<VerifyMfaCommand, Result<
         IUnitOfWork unitOfWork,
         ITokenService tokenService,
         IMfaService mfaService,
+        IAuthLogWriter authLog,
         IOptions<JwtSettings> jwtSettings,
         ILogger<VerifyMfaCommandHandler> logger)
     {
@@ -31,6 +37,7 @@ public class VerifyMfaCommandHandler : IRequestHandler<VerifyMfaCommand, Result<
         _unitOfWork = unitOfWork;
         _tokenService = tokenService;
         _mfaService = mfaService;
+        _authLog = authLog;
         _jwtSettings = jwtSettings.Value;
         _logger = logger;
     }
@@ -78,7 +85,28 @@ public class VerifyMfaCommandHandler : IRequestHandler<VerifyMfaCommand, Result<
 
     if (!_mfaService.VerifyMfaCode(mfa.MfaSecret, request.MfaCode))
     {
-        _logger.LogWarning("MFA verification failed: Invalid code entered for UserId: {UserId}", user.Id);
+        var attempts = await _authRepository.IncrementMfaSessionFailedAttemptsAsync(session.Id, cancellationToken);
+
+        if (attempts >= MaxFailedMfaAttempts)
+        {
+            await _authRepository.MarkMfaSessionTokenAsUsedAsync(session.Id, cancellationToken);
+
+            _logger.LogWarning(
+                "MFA verification blocked: too many failed attempts. UserId: {UserId}, TokenId: {TokenId}, Attempts: {Attempts}",
+                user.Id, session.Id, attempts);
+            await _authLog.UpdateAttemptAsync(session.Id, $"Doğrulama kodu yanlış ({attempts}. deneme), giriş durduruldu",
+                new AuthLogOutcome(AuthEvent.Failed, AuthResult.Failed, $"Doğrulama kodu {attempts} kez yanlış girildi, giriş durduruldu"));
+
+            return Result<VerifyMfaCommandResponse>.Fail(
+                "Too many invalid MFA attempts. Please log in again.",
+                ErrorCodes.Auth.MfaTooManyAttempts);
+        }
+
+        _logger.LogWarning(
+            "MFA verification failed: Invalid code entered for UserId: {UserId}, Attempt: {Attempt}",
+            user.Id, attempts);
+        await _authLog.UpdateAttemptAsync(session.Id, $"Doğrulama kodu yanlış ({attempts}. deneme)");
+
         return Result<VerifyMfaCommandResponse>.Fail("Invalid MFA code.", ErrorCodes.Auth.TwoFactorCodeInvalid);
     }
 
@@ -95,6 +123,8 @@ public class VerifyMfaCommandHandler : IRequestHandler<VerifyMfaCommand, Result<
         await _unitOfWork.SaveChangesAsync();
 
         _logger.LogInformation("MFA setup completed. UserId: {UserId}", user.Id);
+        await _authLog.UpdateAttemptAsync(session.Id, "Doğrulama kodu kuruldu",
+            new AuthLogOutcome(AuthEvent.Login, AuthResult.Success, "Doğrulama kodu kurulumunu tamamladı"));
 
         return Result<VerifyMfaCommandResponse>.Ok(new VerifyMfaCommandResponse
         {
@@ -130,6 +160,8 @@ public class VerifyMfaCommandHandler : IRequestHandler<VerifyMfaCommand, Result<
     }
 
     _logger.LogInformation("MFA verification successful. UserId: {UserId}, Ip: {Ip}", user.Id, request.IpAddress);
+    await _authLog.UpdateAttemptAsync(session.Id, "Doğrulama kodu doğru, giriş yapıldı",
+        new AuthLogOutcome(AuthEvent.Login, AuthResult.Success, "Giriş yaptı"));
 
     return Result<VerifyMfaCommandResponse>.Ok(new VerifyMfaCommandResponse
     {

@@ -36,6 +36,7 @@ public class CalculateDriftQueryHandler : IRequestHandler<CalculateDriftQuery, C
             filters,
             startDate,
             endDate,
+            request.IncludeOptionalProduct,
             cancellationToken);
 
         if (weeklyData.Count == 0)

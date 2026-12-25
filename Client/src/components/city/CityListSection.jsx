@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
 import * as cityApi from '../../api/cityApi'
-import { SkeletonBlock } from '../ui/Skeleton'
+import { SkeletonBlock, SkeletonCard } from '../ui/Skeleton'
+import Card from '../ui/Card'
 
 const ListSkeleton = () => (
-  <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+  <SkeletonCard>
     <div className="flex justify-between items-center mb-4">
       <SkeletonBlock width="w-48" height="h-4" />
       <SkeletonBlock width="w-32" height="h-8" rounded="rounded-lg" />
@@ -11,7 +12,7 @@ const ListSkeleton = () => (
     {[1,2,3,4,5,6,7,8,9,10].map(i => (
       <SkeletonBlock key={i} width="w-full" height="h-9" className="mb-2" rounded="rounded-lg" />
     ))}
-  </div>
+  </SkeletonCard>
 )
 
 const PAGE_SIZE = 11
@@ -30,7 +31,7 @@ export default function CityListSection({ productGroup, onCitySelect, selectedCi
       .then(r => setData(r.data))
       .catch(() => setError('İl listesi yüklenemedi.'))
       .finally(() => setLoading(false))
- }, [productGroup, filter])
+  }, [productGroup, filter])
 
   if (loading) return <ListSkeleton />
   if (error)   return <div className="flex items-center justify-center py-10 text-sm text-red-400">{error}</div>
@@ -45,7 +46,7 @@ export default function CityListSection({ productGroup, onCitySelect, selectedCi
   const fmtPrm = (n) => '₺' + Number(n).toLocaleString('tr-TR', { maximumFractionDigits: 0 })
 
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+    <Card>
       <div className="flex items-center justify-between mb-4">
         <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
           İl Bazlı Üretim Sıralaması
@@ -146,6 +147,6 @@ export default function CityListSection({ productGroup, onCitySelect, selectedCi
           </div>
         </div>
       )}
-    </div>
+    </Card>
   )
 }

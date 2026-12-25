@@ -7,6 +7,7 @@ public class ExecAiCacheDto
     public DateTime WeekEnd { get; set; }
     public string ProductType { get; set; } = string.Empty;
     public string ModelType { get; set; } = string.Empty;
+    public bool IncludeOptionalProduct { get; set; }
     public string SummaryJson { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }

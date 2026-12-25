@@ -1,8 +1,9 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect} from 'react'
 import * as agencyApi from '../../api/agencyApi'
 import { exportAgencyHeatmap } from '../../api/exportApi'
 import { useExport } from '../../hooks/useExport'
 import HeatmapTable from '../ui/HeatmapTable'
+import Card from '../ui/Card'
 import { SkeletonBlock, SkeletonCard, SkeletonRow } from '../ui/Skeleton'
 
 const HeatmapSkeleton = () => (
@@ -38,17 +39,9 @@ export default function AgencyHeatmapSection({ productGroup, filter }) {
   const [loading, setLoading] = useState(true)
   const [error,   setError]   = useState('')
 
-  const fileName = useMemo(() => {
-    if (!data?.rows?.length) return `AcenteHeatmap_${productGroup}.xlsx`
-    const weeks = data.weeks || []
-    const first = weeks[0]
-    const last  = weeks[weeks.length - 1]
-    return `AcenteHeatmap_${productGroup}_${first}-${last}.xlsx`
-  }, [data, productGroup])
 
   const { trigger: handleExport, loading: exportLoading } = useExport(
-    () => exportAgencyHeatmap(productGroup,filter),
-    fileName
+    () => exportAgencyHeatmap(productGroup,filter)
   )
 
   useEffect(() => {
@@ -78,13 +71,13 @@ export default function AgencyHeatmapSection({ productGroup, filter }) {
   })
 
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+    <Card>
       <HeatmapTable
         data={mapped}
         onExport={handleExport}
         exportLoading={exportLoading}
         rowLabel="Acente"
       />
-    </div>
+    </Card>
   )
 }

@@ -3,18 +3,18 @@ using DataAnalysis.Application.Common.Enums;
 using DataAnalysis.Application.Common.Filters;
 using DataAnalysis.Application.Features.Vehicle.Abstractions;
 using DataAnalysis.Application.Features.Vehicle.Dtos;
-using DataAnalysis.Infrastructure.Octopus;
+using DataAnalysis.Infrastructure.SourceDb;
 
 namespace DataAnalysis.Infrastructure.Repositories;
 
 public class VehicleRepository : IVehicleRepository
 {
-    private readonly OctopusConnection _octopus;
-    private static readonly string Table = OctopusConnection.PolicyTable;
+    private readonly SourceDbConnection _source;
+    private static readonly string Table = SourceDbConnection.PolicyTable;
 
-    public VehicleRepository(OctopusConnection octopus)
+    public VehicleRepository(SourceDbConnection source)
     {
-        _octopus = octopus;
+        _source = source;
     }
 
     private static (DateTime thisWeekStart, DateTime lastWeekStart, DateTime twoWeeksAgoStart, DateTime eightWeeksAgoStart, DateTime nineWeeksAgoStart) GetWeekBoundaries()

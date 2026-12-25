@@ -1,14 +1,15 @@
-import { SkeletonBlock } from '../ui/Skeleton'
+import { SkeletonBlock, SkeletonCard } from '../ui/Skeleton'
+import Card from '../ui/Card'
 
 const COLOR_A = '#1D9E75'
 const COLOR_B = '#378ADD'
 
 function TableSkeleton() {
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+    <SkeletonCard>
       <SkeletonBlock width="w-48" height="h-4" className="mb-4" />
       {[1,2,3,4,5,6,7,8].map(i => <SkeletonBlock key={i} width="w-full" height="h-8" className="mb-2" />)}
-    </div>
+    </SkeletonCard>
   )
 }
 
@@ -37,12 +38,12 @@ export default function CustomSegmentTable({ data, dataA, dataB, loading = false
   if (isCompare) {
     if (dataA.length === 0 || dataB.length === 0) {
       return (
-        <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+        <Card>
           <p className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-4">Haftalık Karşılaştırma Detayı</p>
           <div className="flex items-center justify-center h-40 text-sm text-slate-400">
             Tablo verisi bulunamadı
           </div>
-        </div>
+        </Card>
       )
     }
 
@@ -77,7 +78,7 @@ export default function CustomSegmentTable({ data, dataA, dataB, loading = false
     const valueLabel = isShareMode ? 'Pay' : 'Poliçe'
 
     return (
-      <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+      <Card>
         <p className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-4">Haftalık Karşılaştırma Detayı</p>
 
         <div className="overflow-x-auto">
@@ -126,23 +127,23 @@ export default function CustomSegmentTable({ data, dataA, dataB, loading = false
             </tbody>
           </table>
         </div>
-      </div>
+      </Card>
     )
   }
 
   if (!Array.isArray(data) || data.length === 0) {
     return (
-      <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+      <Card>
         <p className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-4">8 Haftalık Detay</p>
         <div className="flex items-center justify-center h-40 text-sm text-slate-400">
           Tablo verisi bulunamadı
         </div>
-      </div>
+      </Card>
     )
   }
 
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+    <Card>
       <p className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-4">8 Haftalık Detay</p>
 
       <div className="overflow-x-auto">
@@ -197,6 +198,6 @@ export default function CustomSegmentTable({ data, dataA, dataB, loading = false
           </tbody>
         </table>
       </div>
-    </div>
+    </Card>
   )
 }

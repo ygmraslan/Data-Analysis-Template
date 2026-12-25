@@ -1,4 +1,5 @@
 using DataAnalysis.Application.Common.Enums;
+using DataAnalysis.Application.Common.Filters;
 using DataAnalysis.Application.Features.CustomSegment.Abstractions;
 using DataAnalysis.Application.Features.CustomSegment.Dtos;
 using MediatR;
@@ -9,18 +10,18 @@ namespace DataAnalysis.Application.Features.CustomSegment.Commands.RunComparison
 public class RunComparisonHandler : IRequestHandler<RunComparisonCommand, RunComparisonResponse>
 {
     private readonly IComparisonRepository _comparisonRepository;
-    private readonly ICustomSegmentRepository _octopusRepository;
+    private readonly ICustomSegmentRepository _sourceRepository;
     private readonly ICustomSegmentAiService _aiService;
     private readonly ILogger<RunComparisonHandler> _logger;
 
     public RunComparisonHandler(
         IComparisonRepository comparisonRepository,
-        ICustomSegmentRepository octopusRepository,
+        ICustomSegmentRepository sourceRepository,
         ICustomSegmentAiService aiService,
         ILogger<RunComparisonHandler> logger)
     {
         _comparisonRepository = comparisonRepository;
-        _octopusRepository = octopusRepository;
+        _sourceRepository = sourceRepository;
         _aiService = aiService;
         _logger = logger;
     }
@@ -51,11 +52,15 @@ public class RunComparisonHandler : IRequestHandler<RunComparisonCommand, RunCom
         var startDate = request.WeekStart.AddDays(-49);
         var endDate = request.WeekEnd;
         var productGroup = Enum.Parse<ProductGroup>(comparison.ProductGroup);
+        var includeOptionalProduct = FilterCatalog.NormalizeOptionalProduct(
+            productGroup, request.IncludeOptionalProduct);
 
-        var driftTaskA = _octopusRepository.CalculateDriftAsync(
-            productGroup, comparison.SegmentA.Filters, startDate, endDate, cancellationToken);
-        var driftTaskB = _octopusRepository.CalculateDriftAsync(
-            productGroup, comparison.SegmentB.Filters, startDate, endDate, cancellationToken);
+        var driftTaskA = _sourceRepository.CalculateDriftAsync(
+            productGroup, comparison.SegmentA.Filters, startDate, endDate,
+            includeOptionalProduct, cancellationToken);
+        var driftTaskB = _sourceRepository.CalculateDriftAsync(
+            productGroup, comparison.SegmentB.Filters, startDate, endDate,
+            includeOptionalProduct, cancellationToken);
 
         await Task.WhenAll(driftTaskA, driftTaskB);
 

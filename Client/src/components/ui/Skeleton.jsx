@@ -1,3 +1,5 @@
+import Card from './Card'
+
 export function SkeletonBlock({ width = 'w-full', height = 'h-4', rounded = 'rounded-md', className = '' }) {
   return (
     <div className={`${width} ${height} ${rounded} bg-slate-200 dark:bg-white/8 animate-pulse ${className}`} />
@@ -6,9 +8,9 @@ export function SkeletonBlock({ width = 'w-full', height = 'h-4', rounded = 'rou
 
 export function SkeletonCard({ children, className = '' }) {
   return (
-    <div className={`bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5 ${className}`}>
+    <Card className={className}>
       {children}
-    </div>
+    </Card>
   )
 }
 

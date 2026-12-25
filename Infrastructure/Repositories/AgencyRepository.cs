@@ -3,13 +3,13 @@ using DataAnalysis.Application.Common.Enums;
 using DataAnalysis.Application.Common.Filters;
 using DataAnalysis.Application.Features.Agency.Abstractions;
 using DataAnalysis.Application.Features.Agency.Dtos;
-using DataAnalysis.Infrastructure.Octopus;
+using DataAnalysis.Infrastructure.SourceDb;
 namespace DataAnalysis.Infrastructure.Repositories;
 
-public sealed class AgencyRepository(OctopusConnection octopus) : IAgencyRepository
+public sealed class AgencyRepository(SourceDbConnection source) : IAgencyRepository
 {
-    private readonly OctopusConnection _octopus = octopus;
-    private static readonly string Table = OctopusConnection.PolicyTable;
+    private readonly SourceDbConnection _source = source;
+    private static readonly string Table = SourceDbConnection.PolicyTable;
 
     private static (DateTime thisWeekStart, DateTime lastWeekStart, DateTime twoWeeksAgo, DateTime eightWeeksAgo) GetWeekBoundaries()
     {

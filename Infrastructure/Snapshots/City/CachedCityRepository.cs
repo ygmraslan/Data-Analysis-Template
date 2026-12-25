@@ -25,7 +25,7 @@ public class CachedCityRepository : ICityRepository
         if (!filter.IsEmpty)
             return _inner.GetKpiAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(CitySnapshotKeys.Kpi(productGroup),
+        return _reader.GetOrLiveAsync(CitySnapshotKeys.Kpi(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetKpiAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -34,7 +34,7 @@ public class CachedCityRepository : ICityRepository
         if (!filter.IsEmpty)
             return _inner.GetListAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(CitySnapshotKeys.List(productGroup),
+        return _reader.GetOrLiveAsync(CitySnapshotKeys.List(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetListAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -43,7 +43,7 @@ public class CachedCityRepository : ICityRepository
         if (!filter.IsEmpty)
             return _inner.GetHeatmapAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(CitySnapshotKeys.Heatmap(productGroup),
+        return _reader.GetOrLiveAsync(CitySnapshotKeys.Heatmap(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetHeatmapAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -53,7 +53,7 @@ public class CachedCityRepository : ICityRepository
         if (!filter.IsEmpty)
             return _inner.GetTrendAsync(productGroup, city, filter, cancellationToken);
 
-        return _lazyCache.GetOrAddAsync(CitySnapshotKeys.Trend(productGroup, city),
+        return _lazyCache.GetOrAddAsync(CitySnapshotKeys.Trend(productGroup, city) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetTrendAsync(productGroup, city, filter, c), cancellationToken);
     }
 
@@ -62,7 +62,7 @@ public class CachedCityRepository : ICityRepository
         if (!filter.IsEmpty)
             return _inner.GetTopBrandsAsync(productGroup, city, filter, cancellationToken);
 
-        return _lazyCache.GetOrAddAsync(CitySnapshotKeys.TopBrands(productGroup, city),
+        return _lazyCache.GetOrAddAsync(CitySnapshotKeys.TopBrands(productGroup, city) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetTopBrandsAsync(productGroup, city, filter, c), cancellationToken);
     }
 
@@ -71,14 +71,7 @@ public class CachedCityRepository : ICityRepository
         if (!filter.IsEmpty)
             return _inner.GetProfileAsync(productGroup, city, filter, cancellationToken);
 
-        return _lazyCache.GetOrAddAsync(CitySnapshotKeys.Profile(productGroup, city),
+        return _lazyCache.GetOrAddAsync(CitySnapshotKeys.Profile(productGroup, city) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetProfileAsync(productGroup, city, filter, c), cancellationToken);
-    }
-
-    private async Task<T> GetOrLiveAsync<T>(string key, Func<CancellationToken, Task<T>> live, CancellationToken cancellationToken)
-        where T : class
-    {
-        var cached = await _reader.GetAsync<T>(key, cancellationToken);
-        return cached ?? await live(cancellationToken);
     }
 }

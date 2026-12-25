@@ -11,6 +11,8 @@ using DataAnalysis.Application.Features.Agency.Queries.GetAgencyHeatmap;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using DataAnalysis.Application.Common.Export;
+using DataAnalysis.Application.Common;
 
 namespace DataAnalysis.API.Controllers;
 
@@ -98,12 +100,12 @@ public class AgencyController : BaseController
         [FromQuery] ProductGroup productGroup = ProductGroup.KASKO,
         [FromQuery] DetailFilterQuery? filter = null)
     {
-        var domainFilter = (filter ?? new()).ToDomain();
-        var summary      = FilterSummary.Build(domainFilter, productGroup);
+        var (domainFilter, summary) = ResolveFilter(filter, productGroup);
 
         var data     = await _mediator.Send(new GetAgencyHeatmapQuery(productGroup, 1, 100) { Filter = domainFilter });
         var bytes    = _excelExportService.BuildAgencyHeatmapExport([data], productGroup.ToString(), summary);
-        var fileName = $"AcenteHeatmap_{productGroup}_{DateTime.Today:yyyyMMdd}.xlsx";
+        var (donemBas, donemSon) = WeekBoundaries.FromToday().HeatmapRange;
+        var fileName = ExportFileName.Build("AcenteHeatmap", productGroup, domainFilter, donemBas, donemSon, "xlsx");
         return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
     }
 
@@ -114,8 +116,7 @@ public class AgencyController : BaseController
         [FromQuery] string agencyCode = "",
         [FromQuery] DetailFilterQuery? filter = null)
     {
-        var domainFilter = (filter ?? new()).ToDomain();
-        var summary      = FilterSummary.Build(domainFilter, productGroup);
+        var (domainFilter, summary) = ResolveFilter(filter, productGroup);
 
         var kpi     = await _mediator.Send(new GetAgencyKpiQuery(productGroup) { Filter = domainFilter });
         var list    = await _mediator.Send(new GetAgencyListQuery(productGroup, 1, 50) { Filter = domainFilter });
@@ -134,7 +135,8 @@ public class AgencyController : BaseController
         var regionAgencies = await _mediator.Send(new GetAgencyListQuery(productGroup, 1, 10, topRegion) { Filter = domainFilter });
 
         var bytes    = _pdfExportService.BuildAgencyReport(kpi, [list], [trend], [region], profile, [heatmap], productGroup.ToString(), selectedAgencyName, topRegion, regionAgencies, summary);
-        var fileName = $"AcenteRaporu_{productGroup}_{DateTime.Today:yyyyMMdd}.pdf";
+        var (donemBas, donemSon) = WeekBoundaries.FromToday().LastWeekRange;
+        var fileName = ExportFileName.Build("AcenteRaporu", productGroup, domainFilter, donemBas, donemSon, "pdf", selectedAgencyName);
         return File(bytes, "application/pdf", fileName);
     }
 }

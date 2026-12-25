@@ -1,9 +1,7 @@
-import { useState } from 'react'
 import { useExport } from '../../hooks/useExport'
-import { exportRegionReport } from '../../api/exportApi'
 
-export default function ReportExportButton({ exportFn, fileName, disabled = false }) {
-  const { trigger, loading } = useExport(exportFn, fileName)
+export default function ReportExportButton({ exportFn, disabled = false }) {
+  const { trigger, loading } = useExport(exportFn)
 
   return (
     <button

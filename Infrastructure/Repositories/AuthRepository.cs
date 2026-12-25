@@ -86,6 +86,19 @@ public class AuthRepository : IAuthRepository
             .ExecuteUpdateAsync(x => x
                 .SetProperty(t => t.UsedDate, DateTime.UtcNow), ct) > 0;
 
+    public async Task<int> IncrementMfaSessionFailedAttemptsAsync(int id, CancellationToken ct = default)
+    {
+        await _context.Set<MfaSessionToken>()
+            .Where(x => x.Id == id)
+            .ExecuteUpdateAsync(x => x
+                .SetProperty(t => t.FailedAttempts, t => t.FailedAttempts + 1), ct);
+
+        return await _context.Set<MfaSessionToken>()
+            .Where(x => x.Id == id)
+            .Select(x => x.FailedAttempts)
+            .FirstAsync(ct);
+    }
+
     public async Task AddRefreshTokenAsync(RefreshToken token, CancellationToken ct = default)
         => await _context.Set<RefreshToken>().AddAsync(token, ct);
 

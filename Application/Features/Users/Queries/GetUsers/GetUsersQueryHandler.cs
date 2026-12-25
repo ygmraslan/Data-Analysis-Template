@@ -10,13 +10,16 @@ namespace DataAnalysis.Application.Features.Users.Queries.GetUsers;
 public class GetUsersQueryHandler : IRequestHandler<GetUsersQuery, Result<GetUsersQueryResponse>>
 {
     private readonly IUserRepository _userRepository;
+    private readonly UserManagementAccess _access;
     private readonly ILogger<GetUsersQueryHandler> _logger;
 
     public GetUsersQueryHandler(
         IUserRepository userRepository,
+        UserManagementAccess access,
         ILogger<GetUsersQueryHandler> logger)
     {
         _userRepository = userRepository;
+        _access = access;
         _logger = logger;
     }
 
@@ -26,7 +29,8 @@ public class GetUsersQueryHandler : IRequestHandler<GetUsersQuery, Result<GetUse
     {
         _logger.LogInformation("Fetching users list. Page: {Page}, Size: {Size}", request.Page, request.PageSize);
 
-        var query = _userRepository.GetUsersQuery();
+        // Süper Admin olmayanlar yalnızca Kullanıcı rolündekileri (ve kendini) görür.
+        var query = await _access.ApplyVisibilityAsync(_userRepository.GetUsersQuery(), cancellationToken);
 
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
@@ -59,6 +63,9 @@ public class GetUsersQueryHandler : IRequestHandler<GetUsersQuery, Result<GetUse
             LastName = user.LastName,
             Email = user.Email,
             IsActive = user.IsActive,
+            RoleId = user.RoleId,
+            RoleCode = user.Role.Code,
+            RoleName = user.Role.Name,
             HasMfa = activeMfaUserIds.Contains(user.Id),
             IsLocked = user.LockoutEnd.HasValue && user.LockoutEnd > DateTime.UtcNow,
             LastLoginDate = user.LastLoginDate,

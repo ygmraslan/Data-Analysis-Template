@@ -11,6 +11,10 @@ public class User : BaseEntity
     public string Email { get; set; } = string.Empty;
     public string PasswordHash { get; set; } = string.Empty;
     public bool IsActive { get; set; }
+
+    /// <summary>Panel rolü (Roles tablosu).</summary>
+    public int RoleId { get; set; }
+    public Role Role { get; set; } = null!;
     public bool IsPasswordChangeRequired { get; set; }
     public DateTime? LastLoginDate { get; set; }
     public string? PasswordResetToken { get; set; }

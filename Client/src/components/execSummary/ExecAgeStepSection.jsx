@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { getExecAgeStep } from '../../api/execSummaryApi'
+import Card from '../ui/Card'
 import { SkeletonBlock, SkeletonCard } from '../ui/Skeleton'
 
 const AgeStepSkeleton = () => (
@@ -29,7 +30,7 @@ function heatColor(ratio) {
   return `rgba(${r},${g},${b},0.85)`
 }
 
-export default function ExecAgeStepSection({ productGroup, startDate, endDate }) {
+export default function ExecAgeStepSection({ productGroup, startDate, endDate, includeOptionalProduct }) {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -38,11 +39,11 @@ export default function ExecAgeStepSection({ productGroup, startDate, endDate })
     if (!startDate || !endDate) return
     setLoading(true)
     setError('')
-    getExecAgeStep(productGroup, startDate, endDate)
+    getExecAgeStep(productGroup, startDate, endDate, includeOptionalProduct)
       .then(res => setData(res.data))
       .catch(() => setError('Veri yüklenemedi.'))
       .finally(() => setLoading(false))
-  }, [productGroup, startDate, endDate])
+  }, [productGroup, startDate, endDate, includeOptionalProduct])
 
   if (!startDate || !endDate) return null
   if (loading) return <AgeStepSkeleton />
@@ -80,7 +81,7 @@ export default function ExecAgeStepSection({ productGroup, startDate, endDate })
     .reduce((sum, row) => sum + (row.step0 || 0), 0)
 
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl overflow-hidden">
+    <Card padded={false}>
       <div className="px-5 py-4 border-b border-slate-100 dark:border-white/6 flex items-center justify-between">
         <div>
           <p className="text-sm font-semibold text-slate-800 dark:text-white">Araç Yaşı × Basamak Matrisi</p>
@@ -152,6 +153,6 @@ export default function ExecAgeStepSection({ productGroup, startDate, endDate })
         </div>
         <span className="text-xs text-slate-400">Yüksek</span>
       </div>
-    </div>
+    </Card>
   )
 }

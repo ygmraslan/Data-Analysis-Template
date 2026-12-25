@@ -10,9 +10,11 @@ public interface ICustomSegmentRepository
         SegmentFilterDto filters,
         DateTime startDate,
         DateTime endDate,
+        bool includeOptionalProduct,
         CancellationToken cancellationToken = default);
 
     Task<SegmentOptionsDto> GetOptionsAsync(
         ProductGroup productGroup,
+        bool includeOptionalProduct,
         CancellationToken cancellationToken = default);
 }

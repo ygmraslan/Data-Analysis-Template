@@ -10,6 +10,8 @@ using DataAnalysis.Application.Features.City.Queries.GetCityHeatmap;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using DataAnalysis.Application.Common.Export;
+using DataAnalysis.Application.Common;
 
 namespace DataAnalysis.API.Controllers;
 
@@ -80,12 +82,12 @@ public class CityController : BaseController
         [FromQuery] ProductGroup productGroup = ProductGroup.KASKO,
         [FromQuery] DetailFilterQuery? filter = null)
     {
-        var domainFilter = (filter ?? new()).ToDomain();
-        var summary      = FilterSummary.Build(domainFilter, productGroup);
+        var (domainFilter, summary) = ResolveFilter(filter, productGroup);
 
         var data     = await _mediator.Send(new GetCityHeatmapQuery { ProductGroup = productGroup, Filter = domainFilter });
         var bytes    = _excelExportService.BuildCityHeatmapExport(data, productGroup.ToString(), summary);
-        var fileName = $"IlHeatmap_{productGroup}_{DateTime.Today:yyyyMMdd}.xlsx";
+        var (donemBas, donemSon) = WeekBoundaries.FromToday().HeatmapRange;
+        var fileName = ExportFileName.Build("IlHeatmap", productGroup, domainFilter, donemBas, donemSon, "xlsx");
         return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
     }
 
@@ -95,8 +97,7 @@ public class CityController : BaseController
         [FromQuery] ProductGroup productGroup = ProductGroup.KASKO,
         [FromQuery] DetailFilterQuery? filter = null)
     {
-        var domainFilter = (filter ?? new()).ToDomain();
-        var summary      = FilterSummary.Build(domainFilter, productGroup);
+        var (domainFilter, summary) = ResolveFilter(filter, productGroup);
 
         var kpi     = await _mediator.Send(new GetCityKpiQuery     { ProductGroup = productGroup, Filter = domainFilter });
         var list    = await _mediator.Send(new GetCityListQuery    { ProductGroup = productGroup, Filter = domainFilter });
@@ -105,7 +106,8 @@ public class CityController : BaseController
         var heatmap = await _mediator.Send(new GetCityHeatmapQuery { ProductGroup = productGroup, Filter = domainFilter });
 
         var bytes    = _pdfExportService.BuildCityReport(kpi, list, trend, profile, heatmap, productGroup.ToString(), summary);
-        var fileName = $"IlRaporu_{productGroup}_{DateTime.Today:yyyyMMdd}.pdf";
+        var (donemBas, donemSon) = WeekBoundaries.FromToday().LastWeekRange;
+        var fileName = ExportFileName.Build("IlRaporu", productGroup, domainFilter, donemBas, donemSon, "pdf", kpi.DefaultCity);
         return File(bytes, "application/pdf", fileName);
     }
 }

@@ -1,5 +1,7 @@
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
-import { SkeletonBlock } from '../ui/Skeleton'
+import { SkeletonBlock, SkeletonCard } from '../ui/Skeleton'
+import Card from '../ui/Card'
+import ChartTooltip from '../ui/ChartTooltip'
 
 const CHART_COLOR = '#059669' 
 const DANGER_COLOR = '#e11d48' 
@@ -17,7 +19,7 @@ function CustomTooltip({ active, payload, label }) {
     const b = payload.find(p => p.dataKey === 'shareB')
 
     return (
-      <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 shadow-lg">
+      <ChartTooltip>
         <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">{label}</p>
         <div className="space-y-1.5">
           {a?.value !== undefined && (
@@ -35,14 +37,13 @@ function CustomTooltip({ active, payload, label }) {
             </div>
           )}
         </div>
-      </div>
+      </ChartTooltip>
     )
   }
 
   const data = payload[0].payload
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 shadow-lg">
-      <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">{label}</p>
+    <ChartTooltip label={label}>
       <div className="space-y-1">
         <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
           %{data.share?.toFixed(2)} Pay
@@ -51,30 +52,30 @@ function CustomTooltip({ active, payload, label }) {
           {data.segmentCount?.toLocaleString('tr-TR')} / {data.totalCount?.toLocaleString('tr-TR')} Poliçe
         </p>
       </div>
-    </div>
+    </ChartTooltip>
   )
 }
 
 function ChartSkeleton() {
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+    <SkeletonCard>
       <SkeletonBlock width="w-48" height="h-4" className="mb-4" />
       <SkeletonBlock width="w-full" height="h-40" className="mb-4" />
       <div className="grid grid-cols-3 gap-3">
         {[1,2,3].map(i => <SkeletonBlock key={i} width="w-full" height="h-12" rounded="rounded-lg" />)}
       </div>
-    </div>
+    </SkeletonCard>
   )
 }
 
 function EmptyChart({ title }) {
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+    <Card>
       <p className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-4">{title}</p>
       <div className="flex items-center justify-center h-40 text-sm text-slate-400">
         Grafik verisi bulunamadı
       </div>
-    </div>
+    </Card>
   )
 }
 
@@ -151,7 +152,7 @@ export default function CustomSegmentChart({
     const TrendTooltip = ({ active, payload, label }) => {
       if (!active || !payload?.length) return null
       return (
-        <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 shadow-lg text-xs">
+        <ChartTooltip className="text-xs">
           <p className="text-slate-500 dark:text-slate-400 mb-1.5">{label}</p>
           {payload.map(p => (
             <div key={p.dataKey} className="flex items-center gap-2 mb-0.5 last:mb-0">
@@ -162,7 +163,7 @@ export default function CustomSegmentChart({
               </span>
             </div>
           ))}
-        </div>
+        </ChartTooltip>
       )
     }
 
@@ -171,7 +172,7 @@ export default function CustomSegmentChart({
     const lastB = isShareMode ? dataB[dataB.length - 1]?.share : dataB[dataB.length - 1]?.segmentCount
 
     return (
-      <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+      <Card>
         <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
           <div>
             <p className="text-sm font-semibold text-slate-800 dark:text-white">{chartTitle}</p>
@@ -268,7 +269,7 @@ export default function CustomSegmentChart({
             </div>
           </div>
         </div>
-      </div>
+      </Card>
     )
   }
 
@@ -294,7 +295,7 @@ export default function CustomSegmentChart({
   const lastWeek = data[data.length - 1]
 
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+    <Card>
       <p className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-4">{title}</p>
 
       <ResponsiveContainer width="100%" height={160}>
@@ -378,6 +379,6 @@ export default function CustomSegmentChart({
           })()}
         </div>
       </div>
-    </div>
+    </Card>
   )
 }

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts'
 import { getExecDistribution } from '../../api/execSummaryApi'
 import { SkeletonBlock, SkeletonCard, SkeletonChart } from '../ui/Skeleton'
+import ChartTooltip, { TooltipValue } from '../ui/ChartTooltip'
 
 function DistributionSkeleton() {
   return (
@@ -96,13 +97,13 @@ const CustomTooltip = ({ active, payload }) => {
   if (!active || !payload?.length) return null
   const item = payload[0].payload
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 shadow-lg">
+    <ChartTooltip>
       <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">{item.displayLabel}</p>
-      <p className="text-sm font-bold text-slate-900 dark:text-white mt-1">
+      <TooltipValue className="mt-1">
         {item.count?.toLocaleString('tr-TR')} poliçe
-      </p>
+      </TooltipValue>
       <p className="text-xs text-slate-400">%{item.percentage} pay</p>
-    </div>
+    </ChartTooltip>
   )
 }
 
@@ -213,7 +214,7 @@ const XYDistributionCard = ({ title, dateRange, data, maxVal }) => {
   );
 }
 
-export default function ExecDistributionSection({ productGroup, startDate, endDate }) {
+export default function ExecDistributionSection({ productGroup, startDate, endDate, includeOptionalProduct }) {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -222,11 +223,11 @@ export default function ExecDistributionSection({ productGroup, startDate, endDa
     if (!startDate || !endDate) return
     setLoading(true)
     setError('')
-    getExecDistribution(productGroup, startDate, endDate)
+    getExecDistribution(productGroup, startDate, endDate, includeOptionalProduct)
       .then(res => setData(res.data))
       .catch(() => setError('Veri yüklenemedi.'))
       .finally(() => setLoading(false))
-  }, [productGroup, startDate, endDate])
+  }, [productGroup, startDate, endDate, includeOptionalProduct])
 
   if (!startDate || !endDate) return null
   if (loading) return <DistributionSkeleton />

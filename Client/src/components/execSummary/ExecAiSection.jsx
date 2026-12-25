@@ -258,7 +258,7 @@ function ModelCard({ modelKey, config, data, loading, error, onRefresh, refreshi
   )
 }
 
-export default function ExecAiSection({ productGroup, startDate, endDate }) {
+export default function ExecAiSection({ productGroup, startDate, endDate, includeOptionalProduct }) {
   
   const [models, setModels] = useState({
     deepseek: { data: null, loading: false, error: null },
@@ -280,7 +280,7 @@ export default function ExecAiSection({ productGroup, startDate, endDate }) {
     }))
 
     try {
-      const res = await config.fetchFn(productGroup, startDate, endDate, forceRefresh)
+      const res = await config.fetchFn(productGroup, startDate, endDate, forceRefresh, includeOptionalProduct)
       const responseData = res.data?.data?.data || res.data?.data || res.data
       setModels(prev => ({
         ...prev,
@@ -320,7 +320,7 @@ export default function ExecAiSection({ productGroup, startDate, endDate }) {
         [modelKey]: { data: null, loading: false, error: userMessage }
       }))
     }
-  }, [productGroup, startDate, endDate])
+  }, [productGroup, startDate, endDate, includeOptionalProduct])
 
   const fetchAllModels = useCallback(() => {
     Object.keys(MODEL_CONFIG).forEach(key => fetchModel(key, false))
@@ -343,7 +343,7 @@ export default function ExecAiSection({ productGroup, startDate, endDate }) {
     if (startDate && endDate) {
       fetchAllModels()
     }
-  }, [productGroup, startDate, endDate, fetchAllModels])
+  }, [productGroup, startDate, endDate, includeOptionalProduct, fetchAllModels])
 
   if (!startDate || !endDate) {
     return (

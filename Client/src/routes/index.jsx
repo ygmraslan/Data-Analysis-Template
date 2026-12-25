@@ -24,6 +24,11 @@ import Demographic from '../pages/demographic/Demographic'
 import ExecSummary from '../pages/execSummary/ExecSummary'
 import CustomSegment from '../pages/customSegment/CustomSegment'
 import SavedSegments from '../pages/customSegment/SavedSegments'
+import Conversion from '../pages/conversion/Conversion'
+import ConversionYearly from '../pages/conversion/ConversionYearly'
+import Profitability from '../pages/profitability/Profitability'
+import ProfitabilityMeasures from '../pages/profitability/ProfitabilityMeasures'
+import MeasureEditor from '../pages/profitability/MeasureEditor'
 
 const router = createBrowserRouter([
   { path: '/login', element: <Login /> },
@@ -50,6 +55,12 @@ const router = createBrowserRouter([
           { path: 'company', element: <Company /> },
           { path: 'agency', element: <Agency /> },
           { path: 'demographic', element: <Demographic /> },
+          { path: 'conversion', element: <Conversion /> },
+          { path: 'conversion/yearly', element: <ConversionYearly /> },
+          { path: 'profitability', element: <Profitability /> },
+          { path: 'profitability/measures', element: <ProfitabilityMeasures /> },
+          { path: 'profitability/measures/new', element: <MeasureEditor /> },
+          { path: 'profitability/measures/:id', element: <MeasureEditor /> },
           { path: 'users', element: <Users /> },
           { path: 'users/:id', element: <UserDetail /> },
           { path: 'permissions', element: <Permissions /> },

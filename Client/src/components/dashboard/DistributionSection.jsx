@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import * as dashboardApi from '../../api/dashboardApi'
 import PieChart from '../ui/PieChart'
+import Card from '../ui/Card'
 import { SkeletonBlock, SkeletonCard, SkeletonRow } from '../ui/Skeleton'
 
 const DistributionSkeleton = () => (
@@ -64,16 +65,13 @@ export default function DistributionSection({ productGroup, filter }) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
       {DIST_TYPES.map(type => (
-        <div
-          key={type.key}
-          className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5"
-        >
+        <Card key={type.key}>
           <PieChart
             title={type.label}
             items={allData[type.key] || []}
             topN={5}
           />
-        </div>
+        </Card>
       ))}
     </div>
   )

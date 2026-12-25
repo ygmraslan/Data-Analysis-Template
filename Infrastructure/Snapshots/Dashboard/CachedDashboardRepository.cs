@@ -22,7 +22,7 @@ public class CachedDashboardRepository : IDashboardRepository
         if (!filter.IsEmpty)
             return _inner.GetKpiAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(DashboardSnapshotKeys.Kpi(productGroup),
+        return _reader.GetOrLiveAsync(DashboardSnapshotKeys.Kpi(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetKpiAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -31,7 +31,7 @@ public class CachedDashboardRepository : IDashboardRepository
         if (!filter.IsEmpty)
             return _inner.GetSegmentDriftAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(DashboardSnapshotKeys.SegmentDrift(productGroup),
+        return _reader.GetOrLiveAsync(DashboardSnapshotKeys.SegmentDrift(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetSegmentDriftAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -40,7 +40,7 @@ public class CachedDashboardRepository : IDashboardRepository
         if (!filter.IsEmpty)
             return _inner.GetBrandDistributionAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(DashboardSnapshotKeys.BrandDistribution(productGroup),
+        return _reader.GetOrLiveAsync(DashboardSnapshotKeys.BrandDistribution(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetBrandDistributionAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -49,7 +49,7 @@ public class CachedDashboardRepository : IDashboardRepository
         if (!filter.IsEmpty)
             return _inner.GetRegionDistributionAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(DashboardSnapshotKeys.RegionDistribution(productGroup),
+        return _reader.GetOrLiveAsync(DashboardSnapshotKeys.RegionDistribution(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetRegionDistributionAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -58,7 +58,7 @@ public class CachedDashboardRepository : IDashboardRepository
         if (!filter.IsEmpty)
             return _inner.GetVehicleAgeDistributionAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(DashboardSnapshotKeys.VehicleAgeDistribution(productGroup),
+        return _reader.GetOrLiveAsync(DashboardSnapshotKeys.VehicleAgeDistribution(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetVehicleAgeDistributionAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -67,7 +67,7 @@ public class CachedDashboardRepository : IDashboardRepository
         if (!filter.IsEmpty)
             return _inner.GetInsuredAgeDistributionAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(DashboardSnapshotKeys.InsuredAgeDistribution(productGroup),
+        return _reader.GetOrLiveAsync(DashboardSnapshotKeys.InsuredAgeDistribution(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetInsuredAgeDistributionAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -76,7 +76,7 @@ public class CachedDashboardRepository : IDashboardRepository
         if (!filter.IsEmpty)
             return _inner.GetHeatmapAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(DashboardSnapshotKeys.Heatmap(productGroup),
+        return _reader.GetOrLiveAsync(DashboardSnapshotKeys.Heatmap(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetHeatmapAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -85,14 +85,7 @@ public class CachedDashboardRepository : IDashboardRepository
         if (!filter.IsEmpty)
             return _inner.GetWeeklyTotalsAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(DashboardSnapshotKeys.WeeklyTotals(productGroup),
+        return _reader.GetOrLiveAsync(DashboardSnapshotKeys.WeeklyTotals(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetWeeklyTotalsAsync(productGroup, filter, c), cancellationToken);
-    }
-
-    private async Task<T> GetOrLiveAsync<T>(string key, Func<CancellationToken, Task<T>> live, CancellationToken cancellationToken)
-        where T : class
-    {
-        var cached = await _reader.GetAsync<T>(key, cancellationToken);
-        return cached ?? await live(cancellationToken);
     }
 }

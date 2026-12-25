@@ -22,7 +22,7 @@ public class CachedRegionRepository : IRegionRepository
         if (!filter.IsEmpty)
             return _inner.GetKpiAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(RegionSnapshotKeys.Kpi(productGroup),
+        return _reader.GetOrLiveAsync(RegionSnapshotKeys.Kpi(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetKpiAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -31,7 +31,7 @@ public class CachedRegionRepository : IRegionRepository
         if (!filter.IsEmpty)
             return _inner.GetTrendAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(RegionSnapshotKeys.Trend(productGroup),
+        return _reader.GetOrLiveAsync(RegionSnapshotKeys.Trend(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetTrendAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -40,14 +40,7 @@ public class CachedRegionRepository : IRegionRepository
         if (!filter.IsEmpty)
             return _inner.GetHeatmapAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(RegionSnapshotKeys.Heatmap(productGroup),
+        return _reader.GetOrLiveAsync(RegionSnapshotKeys.Heatmap(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetHeatmapAsync(productGroup, filter, c), cancellationToken);
-    }
-
-    private async Task<T> GetOrLiveAsync<T>(string key, Func<CancellationToken, Task<T>> live, CancellationToken cancellationToken)
-        where T : class
-    {
-        var cached = await _reader.GetAsync<T>(key, cancellationToken);
-        return cached ?? await live(cancellationToken);
     }
 }

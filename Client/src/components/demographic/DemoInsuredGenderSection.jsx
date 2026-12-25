@@ -3,6 +3,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts'
 import * as demoApi from '../../api/demoApi'
 import { getLastWeekRange } from '../../utils/formatDate'
 import { SkeletonBlock, SkeletonCard } from '../ui/Skeleton'
+import Card from '../ui/Card'
 
 const Skeleton = () => (
   <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -55,7 +56,7 @@ function ChartSection({ title, data, weekRange }) {
   }))
 
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+    <Card>
       <div className="flex items-center justify-between mb-4">
         <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">{title}</p>
         <p className="text-xs text-slate-400">{weekRange}</p>
@@ -111,7 +112,7 @@ function ChartSection({ title, data, weekRange }) {
           ))}
         </div>
       </div>
-    </div>
+    </Card>
   )
 }
 

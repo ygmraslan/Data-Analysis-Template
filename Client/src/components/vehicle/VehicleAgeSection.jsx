@@ -1,12 +1,15 @@
 import { useState, useEffect, useRef } from 'react'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import * as vehicleApi from '../../api/vehicleApi'
-import { SkeletonBlock } from '../ui/Skeleton'
+import { SkeletonBlock, SkeletonCard } from '../ui/Skeleton'
+import Card from '../ui/Card'
+import ChartTooltip, { TooltipValue } from '../ui/ChartTooltip'
+import { matchesSearch } from '../../utils/textSearch'
 
 const CHART_COLOR = '#10b981'
 
 const AgeSkeleton = () => (
-  <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5 space-y-4">
+  <SkeletonCard className="space-y-4">
     <div className="flex justify-between items-center">
       <SkeletonBlock width="w-40" height="h-4" />
       <SkeletonBlock width="w-36" height="h-8" rounded="rounded-lg" />
@@ -15,18 +18,17 @@ const AgeSkeleton = () => (
     <div className="grid grid-cols-3 gap-3">
       {[1,2,3].map(i => <SkeletonBlock key={i} width="w-full" height="h-12" rounded="rounded-lg" />)}
     </div>
-  </div>
+  </SkeletonCard>
 )
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 shadow-lg">
-      <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">{label}</p>
-      <p className="text-sm font-bold text-slate-900 dark:text-white">
+    <ChartTooltip label={label}>
+      <TooltipValue>
         ₺{Number(payload[0].value).toLocaleString('tr-TR', { maximumFractionDigits: 0 })}
-      </p>
-    </div>
+      </TooltipValue>
+    </ChartTooltip>
   )
 }
 
@@ -41,7 +43,7 @@ function AgeDropdown({ ageList, selected, onChange, grouped }) {
     return () => document.removeEventListener('mousedown', handler)
   }, [])
 
-  const filtered = ageList.filter(a => a.ageGroup.toLowerCase().includes(query.toLowerCase()))
+  const filtered = ageList.filter(a => matchesSearch(query, a.ageGroup))
 
   return (
     <div ref={ref} className="relative">
@@ -111,7 +113,7 @@ export default function VehicleAgeSection({ productGroup, defaultAgeGroup, filte
   if (error)   return <div className="flex items-center justify-center py-10 text-sm text-red-400">{error}</div>
 
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5 space-y-4">
+    <Card className="overflow-visible space-y-4">
       <div className="flex items-center justify-between">
         <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Yaş Grubu — 8 Haftalık Trend</p>
         <div className="flex items-center gap-2">
@@ -159,6 +161,6 @@ export default function VehicleAgeSection({ productGroup, defaultAgeGroup, filte
           </p>
         </div>
       </div>
-    </div>
+    </Card>
   )
 }

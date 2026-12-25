@@ -25,7 +25,7 @@ public class CachedVehicleRepository : IVehicleRepository
         if (!filter.IsEmpty)
             return _inner.GetKpiAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(VehicleSnapshotKeys.Kpi(productGroup),
+        return _reader.GetOrLiveAsync(VehicleSnapshotKeys.Kpi(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetKpiAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -34,7 +34,7 @@ public class CachedVehicleRepository : IVehicleRepository
         if (!filter.IsEmpty)
             return _inner.GetAgeAsync(productGroup, grouped, filter, cancellationToken);
 
-        return GetOrLiveAsync(VehicleSnapshotKeys.Age(productGroup, grouped),
+        return _reader.GetOrLiveAsync(VehicleSnapshotKeys.Age(productGroup, grouped) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetAgeAsync(productGroup, grouped, filter, c), cancellationToken);
     }
 
@@ -43,7 +43,7 @@ public class CachedVehicleRepository : IVehicleRepository
         if (!filter.IsEmpty)
             return _inner.GetPriceAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(VehicleSnapshotKeys.Price(productGroup),
+        return _reader.GetOrLiveAsync(VehicleSnapshotKeys.Price(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetPriceAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -52,7 +52,7 @@ public class CachedVehicleRepository : IVehicleRepository
         if (!filter.IsEmpty)
             return _inner.GetBodyAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(VehicleSnapshotKeys.Body(productGroup),
+        return _reader.GetOrLiveAsync(VehicleSnapshotKeys.Body(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetBodyAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -61,7 +61,7 @@ public class CachedVehicleRepository : IVehicleRepository
         if (!filter.IsEmpty)
             return _inner.GetSegmentAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(VehicleSnapshotKeys.Segment(productGroup),
+        return _reader.GetOrLiveAsync(VehicleSnapshotKeys.Segment(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetSegmentAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -70,7 +70,7 @@ public class CachedVehicleRepository : IVehicleRepository
         if (!filter.IsEmpty)
             return _inner.GetAgeHeatmapAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(VehicleSnapshotKeys.AgeHeatmap(productGroup),
+        return _reader.GetOrLiveAsync(VehicleSnapshotKeys.AgeHeatmap(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetAgeHeatmapAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -79,7 +79,7 @@ public class CachedVehicleRepository : IVehicleRepository
         if (!filter.IsEmpty)
             return _inner.GetPriceHeatmapAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(VehicleSnapshotKeys.PriceHeatmap(productGroup),
+        return _reader.GetOrLiveAsync(VehicleSnapshotKeys.PriceHeatmap(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetPriceHeatmapAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -89,7 +89,7 @@ public class CachedVehicleRepository : IVehicleRepository
         if (!filter.IsEmpty)
             return _inner.GetAgeTrendAsync(productGroup, ageGroup, grouped, filter, cancellationToken);
 
-        return _lazyCache.GetOrAddAsync(VehicleSnapshotKeys.AgeTrend(productGroup, ageGroup, grouped),
+        return _lazyCache.GetOrAddAsync(VehicleSnapshotKeys.AgeTrend(productGroup, ageGroup, grouped) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetAgeTrendAsync(productGroup, ageGroup, grouped, filter, c), cancellationToken);
     }
 
@@ -98,14 +98,7 @@ public class CachedVehicleRepository : IVehicleRepository
         if (!filter.IsEmpty)
             return _inner.GetPriceTrendAsync(productGroup, priceRange, filter, cancellationToken);
 
-        return _lazyCache.GetOrAddAsync(VehicleSnapshotKeys.PriceTrend(productGroup, priceRange),
+        return _lazyCache.GetOrAddAsync(VehicleSnapshotKeys.PriceTrend(productGroup, priceRange) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetPriceTrendAsync(productGroup, priceRange, filter, c), cancellationToken);
-    }
-
-    private async Task<T> GetOrLiveAsync<T>(string key, Func<CancellationToken, Task<T>> live, CancellationToken cancellationToken)
-        where T : class
-    {
-        var cached = await _reader.GetAsync<T>(key, cancellationToken);
-        return cached ?? await live(cancellationToken);
     }
 }

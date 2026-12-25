@@ -7,6 +7,7 @@ public class SegmentResultDto
     
     public DateTime StartDate { get; set; }
     public DateTime EndDate { get; set; }
+    public bool IncludeOptionalProduct { get; set; }
     
     public int TotalPolicy { get; set; }
     public int SegmentCount { get; set; }

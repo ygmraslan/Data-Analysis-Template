@@ -16,6 +16,12 @@ const schema = z.object({
   code: z.string().length(6, 'Doğrulama kodu 6 haneli olmalıdır.'),
 })
 
+const DEAD_TOKEN_CODES = [
+  'auth.mfa_too_many_attempts',
+  'auth.mfa_token_already_used',
+  'auth.invalid_token',
+]
+
 export default function Mfa() {
   const navigate = useNavigate()
   const { setAuthenticated } = useAuthStore()
@@ -53,6 +59,19 @@ export default function Mfa() {
       setAuthenticated(true)
       navigate('/dashboard')
     } catch (err) {
+      const code = err.response?.data?.code
+
+      if (DEAD_TOKEN_CODES.includes(code)) {
+        sessionStorage.removeItem('mfaToken')
+        navigate('/login', {
+          state: {
+            successMessage: err.friendlyMessage
+              || 'Oturumunuz sonlandırıldı. Lütfen tekrar giriş yapın.'
+          }
+        })
+        return
+      }
+
       setError(err.friendlyMessage || 'Bir hata oluştu. Lütfen tekrar deneyiniz.')
     } finally {
       setIsLoading(false)

@@ -14,7 +14,7 @@ public class GetOptionsQueryHandler : IRequestHandler<GetOptionsQuery, GetOption
 
     public async Task<GetOptionsQueryResponse> Handle(GetOptionsQuery request, CancellationToken cancellationToken)
     {
-        var options = await _repository.GetOptionsAsync(request.ProductGroup, cancellationToken);
+        var options = await _repository.GetOptionsAsync(request.ProductGroup, request.IncludeOptionalProduct, cancellationToken);
 
         return new GetOptionsQueryResponse
         {

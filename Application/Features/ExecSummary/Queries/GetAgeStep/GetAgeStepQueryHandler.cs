@@ -18,6 +18,7 @@ public class GetAgeStepQueryHandler : IRequestHandler<GetAgeStepQuery, GetAgeSte
             request.ProductGroup,
             request.StartDate,
             request.EndDate,
+            request.IncludeOptionalProduct,
             cancellationToken);
 
         return new GetAgeStepQueryResponse { Matrix = matrix };

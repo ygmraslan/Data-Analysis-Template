@@ -62,7 +62,7 @@ function generateDescription(segment) {
   return segment.description || `${policyCount?.toLocaleString('tr-TR')} poliçe ile dikkat gerektiren segment.`
 }
 
-export default function ExecRiskSection({ productGroup, startDate, endDate }) {
+export default function ExecRiskSection({ productGroup, startDate, endDate, includeOptionalProduct }) {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -71,11 +71,11 @@ export default function ExecRiskSection({ productGroup, startDate, endDate }) {
     if (!startDate || !endDate) return
     setLoading(true)
     setError('')
-    getExecRisk(productGroup, startDate, endDate)
+    getExecRisk(productGroup, startDate, endDate, includeOptionalProduct)
       .then(res => setData(res.data))
       .catch(() => setError('Veri yüklenemedi.'))
       .finally(() => setLoading(false))
-  }, [productGroup, startDate, endDate])
+  }, [productGroup, startDate, endDate, includeOptionalProduct])
 
   if (!startDate || !endDate) return null
   if (loading) return <RiskSkeleton />

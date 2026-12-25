@@ -1,3 +1,5 @@
+using DataAnalysis.Application.Features.AuthLogs.Abstractions;
+using DataAnalysis.Domain.Entities.Logging;
 using DataAnalysis.Application.Common;
 using DataAnalysis.Application.Common.Interfaces;
 using DataAnalysis.Application.Features.Auth.Abstractions;
@@ -13,6 +15,7 @@ public class ChangePasswordCommandHandler : IRequestHandler<ChangePasswordComman
     private readonly IUnitOfWork _unitOfWork;
     private readonly IPasswordService _passwordService;
     private readonly ITokenService _tokenService;
+    private readonly IAuthLogWriter _authLog;
     private readonly ILogger<ChangePasswordCommandHandler> _logger;
 
     public ChangePasswordCommandHandler(
@@ -20,12 +23,14 @@ public class ChangePasswordCommandHandler : IRequestHandler<ChangePasswordComman
         IUnitOfWork unitOfWork,
         IPasswordService passwordService,
         ITokenService tokenService,
+        IAuthLogWriter authLog,
         ILogger<ChangePasswordCommandHandler> logger)
     {
         _authRepository = authRepository;
         _unitOfWork = unitOfWork;
         _passwordService = passwordService;
         _tokenService = tokenService;
+        _authLog = authLog;
         _logger = logger;
     }
 
@@ -66,6 +71,7 @@ public class ChangePasswordCommandHandler : IRequestHandler<ChangePasswordComman
         if (!_passwordService.VerifyPassword(request.CurrentPassword, user.PasswordHash))
         {
             _logger.LogWarning("Password change failed: Incorrect current password for User {UserId}.", user.Id);
+            await _authLog.WriteAsync(new AuthLogEntry(AuthEvent.Password, AuthResult.Failed, "Şifresini değiştiremedi, mevcut şifre yanlış", user.Id));
             return Result.Fail("Current password is incorrect.", ErrorCodes.Auth.CurrentPasswordIncorrect);
         }
 
@@ -83,6 +89,8 @@ public class ChangePasswordCommandHandler : IRequestHandler<ChangePasswordComman
             await _unitOfWork.SaveChangesAsync();
 
             _logger.LogInformation("Password successfully changed for User {UserId}.", user.Id);
+            await _authLog.WriteAsync(new AuthLogEntry(AuthEvent.Password, AuthResult.Success, 
+                string.IsNullOrEmpty(request.PasswordChangeToken) ? "Şifresini değiştirdi" : "Geçici şifresinin yerine yeni şifresini belirledi", user.Id));
             return Result.Ok("Password changed successfully.");
         }
         catch (Exception ex)

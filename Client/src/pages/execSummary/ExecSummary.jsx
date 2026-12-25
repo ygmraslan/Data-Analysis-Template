@@ -12,23 +12,31 @@ import ExecDistributionSection from '../../components/execSummary/ExecDistributi
 import ExecRiskSection from '../../components/execSummary/ExecRiskSection'
 import ExecPortfolioSummary from '../../components/execSummary/ExecPortfolioSummary'
 import { HiRefresh, HiChartBar, HiChevronDown } from 'react-icons/hi'
+import useDetailFilterStore from '../../store/detailFilterStore'
+import OptionalProductToggle from '../../components/filters/OptionalProductToggle'
+import DropdownSearch, { NoMatch } from '../../components/ui/DropdownSearch'
+import { SEARCH_MIN_OPTIONS, matchesSearch } from '../../utils/textSearch'
 
 function Dropdown({ value, options, onChange, placeholder, minWidth = 'min-w-[60px]' }) {
   const [open, setOpen] = useState(false)
+  const [search, setSearch] = useState('')
   const ref = useRef(null)
+  const hide = () => { setOpen(false); setSearch('') }
   
   useEffect(() => {
-    const handleClick = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false) }
+    const handleClick = (e) => { if (ref.current && !ref.current.contains(e.target)) { setOpen(false); setSearch('') } }
     document.addEventListener('mousedown', handleClick)
     return () => document.removeEventListener('mousedown', handleClick)
   }, [])
   
   const selected = options.find(o => o.value === value)
+  const searchable = options.length >= SEARCH_MIN_OPTIONS
+  const shown = options.filter(o => matchesSearch(search, o.label))
   
   return (
     <div ref={ref} className={`relative ${minWidth}`}>
       <button
-        onClick={() => setOpen(!open)}
+        onClick={() => (open ? hide() : setOpen(true))}
         className={`w-full flex items-center justify-between gap-1 px-2 py-1 text-xs font-medium rounded-md transition-all
           ${open 
             ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300' 
@@ -40,11 +48,14 @@ function Dropdown({ value, options, onChange, placeholder, minWidth = 'min-w-[60
       </button>
       
       {open && (
-        <div className="absolute top-full left-0 mt-1 bg-white dark:bg-[#1a3a5c] border border-slate-200 dark:border-white/15 rounded-lg shadow-xl z-50 py-1 max-h-56 overflow-y-auto">
-          {options.map(opt => (
+        <div className={`absolute top-full left-0 mt-1 bg-white dark:bg-[#1a3a5c] border border-slate-200 dark:border-white/15 rounded-lg shadow-xl z-50 overflow-hidden ${searchable ? 'min-w-[170px]' : ''}`}>
+          {searchable && <DropdownSearch value={search} onChange={setSearch} />}
+          <div className="py-1 max-h-56 overflow-y-auto">
+          {shown.length === 0 && <NoMatch />}
+          {shown.map(opt => (
             <button
               key={opt.value}
-              onClick={() => { onChange(opt.value); setOpen(false) }}
+              onClick={() => { onChange(opt.value); hide() }}
               className={`w-full text-left px-3 py-1.5 text-xs transition-colors whitespace-nowrap
                 ${opt.value === value 
                   ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 font-medium' 
@@ -54,6 +65,7 @@ function Dropdown({ value, options, onChange, placeholder, minWidth = 'min-w-[60
               {opt.label}
             </button>
           ))}
+          </div>
         </div>
       )}
     </div>
@@ -102,6 +114,10 @@ export default function ExecSummary() {
   const currentMonth = new Date().getMonth() + 1
 
   const [productGroup, setProductGroup] = useState('KASKO')
+
+  // OPTIONAL kapsamı panel geneli bir ayar; diğer sayfalarla aynı store'dan okunur.
+  const includeOptionalProduct    = useDetailFilterStore(s => s.filter.includeOptionalProduct)
+  const setIncludeOptionalProduct = useDetailFilterStore(s => s.setIncludeOptionalProduct)
   const [year, setYear] = useState(currentYear)
   const [month, setMonth] = useState(currentMonth)
   const [weeks, setWeeks] = useState([])
@@ -113,7 +129,6 @@ export default function ExecSummary() {
 
   const startDate = selectedWeek?.startDate
   const endDate = selectedWeek?.endDate
-  const today = new Date().toISOString().slice(0, 10).replace(/-/g, '')
   const years = Array.from({ length: 3 }, (_, i) => currentYear - i)
 
   useEffect(() => {
@@ -271,11 +286,17 @@ export default function ExecSummary() {
             {/* Ürün Grubu */}
             {productGroupTabs}
 
+            {/* Opsiyonel ürün kapsamı */}
+            <OptionalProductToggle
+              productGroup={productGroup}
+              value={includeOptionalProduct}
+              onChange={setIncludeOptionalProduct}
+            />
+
             {/* PDF Export */}
             {hasPermission('ExecSummary.Export') && startDate && endDate && (
               <ReportExportButton
-                exportFn={() => exportExecSummaryPdf(productGroup, startDate, endDate)}
-                fileName={`YoneticiOzeti_${productGroup}_${today}.pdf`}
+                exportFn={() => exportExecSummaryPdf(productGroup, startDate, endDate, includeOptionalProduct)}
               />
             )}
           </div>
@@ -289,7 +310,7 @@ export default function ExecSummary() {
           {hasPermission('ExecSummary.View') && (
             <div>
               <SectionLabel>Yapay Zeka Değerlendirmesi</SectionLabel>
-              <ExecAiSection productGroup={productGroup} startDate={startDate} endDate={endDate} />
+              <ExecAiSection productGroup={productGroup} startDate={startDate} endDate={endDate} includeOptionalProduct={includeOptionalProduct} />
             </div>
           )}
 
@@ -297,7 +318,7 @@ export default function ExecSummary() {
           {hasPermission('ExecSummary.View') && (
             <div>
               <SectionLabel>Portföy Drift Analizi</SectionLabel>
-              <ExecDriftSection productGroup={productGroup} startDate={startDate} endDate={endDate} />
+              <ExecDriftSection productGroup={productGroup} startDate={startDate} endDate={endDate} includeOptionalProduct={includeOptionalProduct} />
             </div>
           )}
 
@@ -305,7 +326,7 @@ export default function ExecSummary() {
           {hasPermission('ExecSummary.View') && (
             <div>
               <SectionLabel>Marka & Araç Yaşı Risk Matrisi</SectionLabel>
-              <ExecBrandAgeSection productGroup={productGroup} startDate={startDate} endDate={endDate} />
+              <ExecBrandAgeSection productGroup={productGroup} startDate={startDate} endDate={endDate} includeOptionalProduct={includeOptionalProduct} />
             </div>
           )}
 
@@ -313,7 +334,7 @@ export default function ExecSummary() {
           {hasPermission('ExecSummary.View') && (
             <div>
               <SectionLabel>Araç Yaşı × Hasarsızlık Basamak</SectionLabel>
-              <ExecAgeStepSection productGroup={productGroup} startDate={startDate} endDate={endDate} />
+              <ExecAgeStepSection productGroup={productGroup} startDate={startDate} endDate={endDate} includeOptionalProduct={includeOptionalProduct} />
             </div>
           )}
 
@@ -321,7 +342,7 @@ export default function ExecSummary() {
           {hasPermission('ExecSummary.View') && (
             <div>
               <SectionLabel>Portföy Dağılımları</SectionLabel>
-              <ExecDistributionSection productGroup={productGroup} startDate={startDate} endDate={endDate} />
+              <ExecDistributionSection productGroup={productGroup} startDate={startDate} endDate={endDate} includeOptionalProduct={includeOptionalProduct} />
             </div>
           )}
 
@@ -329,7 +350,7 @@ export default function ExecSummary() {
           {hasPermission('ExecSummary.View') && (
             <div>
               <SectionLabel>Riskli Segmentler</SectionLabel>
-              <ExecRiskSection productGroup={productGroup} startDate={startDate} endDate={endDate} />
+              <ExecRiskSection productGroup={productGroup} startDate={startDate} endDate={endDate} includeOptionalProduct={includeOptionalProduct} />
             </div>
           )}
 
@@ -337,7 +358,7 @@ export default function ExecSummary() {
           {hasPermission('ExecSummary.View') && (
             <div>
               <SectionLabel>Portföy Özeti</SectionLabel>
-              <ExecPortfolioSummary productGroup={productGroup} startDate={startDate} endDate={endDate} />
+              <ExecPortfolioSummary productGroup={productGroup} startDate={startDate} endDate={endDate} includeOptionalProduct={includeOptionalProduct} />
             </div>
           )}
         </>

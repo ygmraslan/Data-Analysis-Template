@@ -1,7 +1,7 @@
 import axiosInstance from './axiosInstance'
 
-export const getOptions = (productGroup = 'KASKO') =>
-  axiosInstance.get('/custom-segment/options', { params: { productGroup } })
+export const getOptions = (productGroup = 'KASKO', includeOptionalProduct = false) =>
+  axiosInstance.get('/custom-segment/options', { params: { productGroup, includeOptionalProduct } })
 
 export const calculateDrift = (data) =>
   axiosInstance.post('/custom-segment/calculate', data)
@@ -18,8 +18,8 @@ export const saveSegment = (data) =>
 export const deleteSegment = (id) =>
   axiosInstance.delete(`/custom-segment/${id}`)
 
-export const runSegment = (id, weekStart, weekEnd) =>
-  axiosInstance.post(`/custom-segment/${id}/run`, { weekStart, weekEnd })
+export const runSegment = (id, weekStart, weekEnd, includeOptionalProduct = false) =>
+  axiosInstance.post(`/custom-segment/${id}/run`, { weekStart, weekEnd, includeOptionalProduct })
 
 export const getSegmentHistory = (id) =>
   axiosInstance.get(`/custom-segment/${id}/history`)
@@ -36,8 +36,8 @@ export const saveComparison = (data) =>
 export const deleteComparison = (id) =>
   axiosInstance.delete(`/custom-segment/comparisons/${id}`)
 
-export const runComparison = (id, weekStart, weekEnd) =>
-  axiosInstance.post(`/custom-segment/comparisons/${id}/run`, { weekStart, weekEnd })
+export const runComparison = (id, weekStart, weekEnd, includeOptionalProduct = false) =>
+  axiosInstance.post(`/custom-segment/comparisons/${id}/run`, { weekStart, weekEnd, includeOptionalProduct })
 
 export const getCalculateAiComment = (model, data) =>
   axiosInstance.post(`/custom-segment/calculate/ai/${model}`, data)

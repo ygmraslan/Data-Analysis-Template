@@ -7,6 +7,7 @@ import {
   CartesianGrid,
   Tooltip,
 } from 'recharts'
+import ChartTooltip from './ChartTooltip'
 
 function fmtWeekRange(str) {
   if (!str) return ''
@@ -33,7 +34,7 @@ function calcSlope(values) {
 const CustomTooltip = ({ active, payload, label, suffix }) => {
   if (!active || !payload?.length) return null
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 shadow-lg text-xs">
+    <ChartTooltip className="text-xs">
       <p className="text-slate-500 dark:text-slate-400 mb-1.5">{label}</p>
       {payload.map(p => (
         <div key={p.dataKey} className="flex items-center gap-2 mb-0.5 last:mb-0">
@@ -44,7 +45,7 @@ const CustomTooltip = ({ active, payload, label, suffix }) => {
           </span>
         </div>
       ))}
-    </div>
+    </ChartTooltip>
   )
 }
 

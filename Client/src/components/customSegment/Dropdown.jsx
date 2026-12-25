@@ -1,11 +1,13 @@
 import { useState, useEffect, useRef } from 'react'
 import { HiChevronDown, HiSearch, HiX } from 'react-icons/hi'
+import DropdownSearch, { NoMatch } from '../ui/DropdownSearch'
+import { SEARCH_MIN_OPTIONS, matchesSearch } from '../../utils/textSearch'
 
 // ========================================
 // DROPDOWN - Multi-select with search
 // ========================================
 
-export function Dropdown({ label, value, options, onChange, placeholder = 'Tümü', loading = false }) {
+export function Dropdown({ label, value, options, onChange, placeholder = 'Tümü', loading = false, onOpen }) {
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const ref = useRef(null)
@@ -34,7 +36,7 @@ export function Dropdown({ label, value, options, onChange, placeholder = 'Tüm�
 
   const filteredOptions = options.filter(opt => {
     const optLabel = typeof opt === 'string' ? opt : opt.label
-    return optLabel.toLowerCase().includes(search.toLowerCase())
+    return matchesSearch(search, optLabel)
   })
 
   return (
@@ -47,7 +49,11 @@ export function Dropdown({ label, value, options, onChange, placeholder = 'Tüm�
       <div ref={ref} className="relative">
         <button
           type="button"
-          onClick={() => !loading && setOpen(!open)}
+          onClick={() => {
+            if (loading) return
+            if (!open) onOpen?.()
+            setOpen(!open)
+          }}
           disabled={loading}
           className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium rounded-lg border transition-all
             ${loading 
@@ -146,19 +152,25 @@ export function Dropdown({ label, value, options, onChange, placeholder = 'Tüm�
 // SINGLE SELECT DROPDOWN
 // ========================================
 
-export function SingleDropdown({ label, value, options, onChange, placeholder = 'Seçiniz', loading = false }) {
+export function SingleDropdown({ label, value, options, onChange, placeholder = 'Seçiniz', loading = false, searchable: alwaysSearchable = false }) {
   const [open, setOpen] = useState(false)
+  const [search, setSearch] = useState('')
   const ref = useRef(null)
+  const hide = () => { setOpen(false); setSearch('') }
 
   useEffect(() => {
     const handleClick = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false)
+      if (ref.current && !ref.current.contains(e.target)) { setOpen(false); setSearch('') }
     }
     document.addEventListener('mousedown', handleClick)
     return () => document.removeEventListener('mousedown', handleClick)
   }, [])
 
   const selected = options.find(o => o.value === value)
+  // Kısa listelerde (ondalık basamak, ay vb. değil; 7+ seçenek) arama kutusu çıkar.
+  // searchable verilirse liste kısa da olsa çıkar (ör. büyüyecek rapor listesi).
+  const searchable = alwaysSearchable || options.length >= SEARCH_MIN_OPTIONS
+  const shown = options.filter(o => matchesSearch(search, o.label))
 
   return (
     <div>
@@ -170,7 +182,7 @@ export function SingleDropdown({ label, value, options, onChange, placeholder = 
       <div ref={ref} className="relative">
         <button
           type="button"
-          onClick={() => !loading && setOpen(!open)}
+          onClick={() => !loading && (open ? hide() : setOpen(true))}
           disabled={loading}
           className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium rounded-lg border transition-all
             ${loading
@@ -185,12 +197,15 @@ export function SingleDropdown({ label, value, options, onChange, placeholder = 
         </button>
 
         {open && (
-          <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-[#1a3a5c] border border-slate-200 dark:border-white/15 rounded-lg shadow-xl z-50 py-1 max-h-40 overflow-y-auto">
-            {options.map((opt) => (
+          <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-[#1a3a5c] border border-slate-200 dark:border-white/15 rounded-lg shadow-xl z-50 overflow-hidden">
+            {searchable && <DropdownSearch value={search} onChange={setSearch} />}
+            <div className="py-1 max-h-40 overflow-y-auto">
+            {shown.length === 0 && <NoMatch />}
+            {shown.map((opt) => (
               <button
                 key={opt.value}
                 type="button"
-                onClick={() => { onChange(opt.value); setOpen(false) }}
+                onClick={() => { onChange(opt.value); hide() }}
                 className={`w-full text-left px-2.5 py-1 text-xs transition-colors
                   ${opt.value === value
                     ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 font-medium'
@@ -200,6 +215,7 @@ export function SingleDropdown({ label, value, options, onChange, placeholder = 
                 {opt.label}
               </button>
             ))}
+            </div>
           </div>
         )}
       </div>

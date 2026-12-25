@@ -26,9 +26,9 @@ public class PermissionAuthorizationHandler : AuthorizationHandler<PermissionReq
         using var scope = _scopeFactory.CreateScope();
         var permissionRepository = scope.ServiceProvider.GetRequiredService<IPermissionRepository>();
 
-        var hasPermission = await permissionRepository.UserHasPermissionAsync(userId, requirement.Permission);
-
-        if (hasPermission)
+        // Süper Admin her politikayı geçer; diğerleri için rol varsayılanları
+        // ve kişisel atamalar birlikte değerlendirilir (bkz. IPermissionRepository).
+        if (await permissionRepository.UserHasPermissionAsync(userId, requirement.Permission))
             context.Succeed(requirement);
     }
 }

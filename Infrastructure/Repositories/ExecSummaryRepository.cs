@@ -2,24 +2,25 @@ using Dapper;
 using DataAnalysis.Application.Common.Enums;
 using DataAnalysis.Application.Features.ExecSummary.Abstractions;
 using DataAnalysis.Application.Features.ExecSummary.Dtos;
-using DataAnalysis.Infrastructure.Octopus;
+using DataAnalysis.Infrastructure.SourceDb;
 
 namespace DataAnalysis.Infrastructure.Repositories;
 
 public class ExecSummaryRepository : IExecSummaryRepository
 {
-    private readonly OctopusConnection _octopus;
-    private static readonly string Table = OctopusConnection.PolicyTable;
+    private readonly SourceDbConnection _source;
+    private static readonly string Table = SourceDbConnection.PolicyTable;
 
-    public ExecSummaryRepository(OctopusConnection octopus)
+    public ExecSummaryRepository(SourceDbConnection source)
     {
-        _octopus = octopus;
+        _source = source;
     }
 
     public async Task<List<DriftWeekDto>> GetDriftAsync(
         ProductGroup productGroup,
         DateTime startDate,
         DateTime endDate,
+        bool includeOptionalProduct,
         CancellationToken cancellationToken = default)
     {
         // SQL REMOVED (template).
@@ -32,6 +33,7 @@ public class ExecSummaryRepository : IExecSummaryRepository
         ProductGroup productGroup,
         DateTime startDate,
         DateTime endDate,
+        bool includeOptionalProduct,
         CancellationToken cancellationToken = default)
     {
         // SQL REMOVED (template).
@@ -44,6 +46,7 @@ public class ExecSummaryRepository : IExecSummaryRepository
         ProductGroup productGroup,
         DateTime startDate,
         DateTime endDate,
+        bool includeOptionalProduct,
         CancellationToken cancellationToken = default)
     {
         // SQL REMOVED (template).
@@ -56,6 +59,7 @@ public class ExecSummaryRepository : IExecSummaryRepository
         ProductGroup productGroup,
         DateTime startDate,
         DateTime endDate,
+        bool includeOptionalProduct,
         CancellationToken cancellationToken = default)
     {
         // SQL REMOVED (template).
@@ -68,6 +72,7 @@ public class ExecSummaryRepository : IExecSummaryRepository
         ProductGroup productGroup,
         DateTime startDate,
         DateTime endDate,
+        bool includeOptionalProduct,
         CancellationToken cancellationToken = default)
     {
         // SQL REMOVED (template).
@@ -80,6 +85,7 @@ public class ExecSummaryRepository : IExecSummaryRepository
         ProductGroup productGroup,
         DateTime startDate,
         DateTime endDate,
+        bool includeOptionalProduct,
         CancellationToken cancellationToken = default)
     {
         // SQL REMOVED (template).
@@ -92,6 +98,7 @@ public class ExecSummaryRepository : IExecSummaryRepository
         ProductGroup productGroup,
         DateTime startDate,
         DateTime endDate,
+        bool includeOptionalProduct,
         CancellationToken cancellationToken = default)
     {
         // SQL REMOVED (template).
@@ -104,6 +111,7 @@ public class ExecSummaryRepository : IExecSummaryRepository
         ProductGroup productGroup,
         DateTime startDate,
         DateTime endDate,
+        bool includeOptionalProduct,
         CancellationToken cancellationToken = default)
     {
         // SQL REMOVED (template).
@@ -116,6 +124,7 @@ public class ExecSummaryRepository : IExecSummaryRepository
         ProductGroup productGroup,
         DateTime startDate,
         DateTime endDate,
+        bool includeOptionalProduct,
         CancellationToken cancellationToken = default)
     {
         // SQL REMOVED (template).

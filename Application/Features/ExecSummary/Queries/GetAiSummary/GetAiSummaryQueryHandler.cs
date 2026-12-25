@@ -1,4 +1,5 @@
 using System.Text.Json;
+using DataAnalysis.Application.Common.Filters;
 using DataAnalysis.Application.Features.ExecSummary.Abstractions;
 using DataAnalysis.Application.Features.ExecSummary.Dtos;
 using MediatR;
@@ -26,6 +27,8 @@ public class GetAiSummaryQueryHandler : IRequestHandler<GetAiSummaryQuery, GetAi
     {
         var productType = request.ProductGroup.ToString();
         var modelType = request.ModelType.ToString();
+        var includeOptionalProduct = FilterCatalog.NormalizeOptionalProduct(
+            request.ProductGroup, request.IncludeOptionalProduct);
         
         if (!request.ForceRefresh)
         {
@@ -34,6 +37,7 @@ public class GetAiSummaryQueryHandler : IRequestHandler<GetAiSummaryQuery, GetAi
                 request.EndDate, 
                 productType,
                 modelType,
+                includeOptionalProduct,
                 cancellationToken);
 
             if (cached != null)
@@ -75,6 +79,7 @@ public class GetAiSummaryQueryHandler : IRequestHandler<GetAiSummaryQuery, GetAi
                     request.EndDate, 
                     productType,
                     modelType,
+                    includeOptionalProduct,
                     cancellationToken);
 
                 if (existing != null)
@@ -93,6 +98,7 @@ public class GetAiSummaryQueryHandler : IRequestHandler<GetAiSummaryQuery, GetAi
                         request.EndDate,
                         productType,
                         modelType,
+                        includeOptionalProduct,
                         summaryJson,
                         request.UserId,
                         cancellationToken);
@@ -106,6 +112,7 @@ public class GetAiSummaryQueryHandler : IRequestHandler<GetAiSummaryQuery, GetAi
                     request.EndDate,
                     productType,
                     modelType,
+                    includeOptionalProduct,
                     summaryJson,
                     request.UserId,
                     cancellationToken);
@@ -118,15 +125,15 @@ public class GetAiSummaryQueryHandler : IRequestHandler<GetAiSummaryQuery, GetAi
 
     private async Task<AiSummaryDataDto> CollectDataAsync(GetAiSummaryQuery request, CancellationToken cancellationToken)
     {
-        var driftTask = _repository.GetDriftAsync(request.ProductGroup, request.StartDate, request.EndDate, cancellationToken);
-        var brandAgeTask = _repository.GetBrandAgeMatrixAsync(request.ProductGroup, request.StartDate, request.EndDate, cancellationToken);
-        var ageStepTask = _repository.GetAgeStepMatrixAsync(request.ProductGroup, request.StartDate, request.EndDate, cancellationToken);
-        var brandTask = _repository.GetBrandDistributionAsync(request.ProductGroup, request.StartDate, request.EndDate, cancellationToken);
-        var vehicleAgeTask = _repository.GetVehicleAgeDistributionAsync(request.ProductGroup, request.StartDate, request.EndDate, cancellationToken);
-        var stepTask = _repository.GetStepDistributionAsync(request.ProductGroup, request.StartDate, request.EndDate, cancellationToken);
-        var insuredAgeTask = _repository.GetInsuredAgeDistributionAsync(request.ProductGroup, request.StartDate, request.EndDate, cancellationToken);
-        var youngDriverTask = _repository.GetYoungDriverDistributionAsync(request.ProductGroup, request.StartDate, request.EndDate, cancellationToken);
-        var riskTask = _repository.GetRiskSegmentsAsync(request.ProductGroup, request.StartDate, request.EndDate, cancellationToken);
+        var driftTask = _repository.GetDriftAsync(request.ProductGroup, request.StartDate, request.EndDate, request.IncludeOptionalProduct, cancellationToken);
+        var brandAgeTask = _repository.GetBrandAgeMatrixAsync(request.ProductGroup, request.StartDate, request.EndDate, request.IncludeOptionalProduct, cancellationToken);
+        var ageStepTask = _repository.GetAgeStepMatrixAsync(request.ProductGroup, request.StartDate, request.EndDate, request.IncludeOptionalProduct, cancellationToken);
+        var brandTask = _repository.GetBrandDistributionAsync(request.ProductGroup, request.StartDate, request.EndDate, request.IncludeOptionalProduct, cancellationToken);
+        var vehicleAgeTask = _repository.GetVehicleAgeDistributionAsync(request.ProductGroup, request.StartDate, request.EndDate, request.IncludeOptionalProduct, cancellationToken);
+        var stepTask = _repository.GetStepDistributionAsync(request.ProductGroup, request.StartDate, request.EndDate, request.IncludeOptionalProduct, cancellationToken);
+        var insuredAgeTask = _repository.GetInsuredAgeDistributionAsync(request.ProductGroup, request.StartDate, request.EndDate, request.IncludeOptionalProduct, cancellationToken);
+        var youngDriverTask = _repository.GetYoungDriverDistributionAsync(request.ProductGroup, request.StartDate, request.EndDate, request.IncludeOptionalProduct, cancellationToken);
+        var riskTask = _repository.GetRiskSegmentsAsync(request.ProductGroup, request.StartDate, request.EndDate, request.IncludeOptionalProduct, cancellationToken);
 
         await Task.WhenAll(driftTask, brandAgeTask, ageStepTask, brandTask, vehicleAgeTask, stepTask, insuredAgeTask, youngDriverTask, riskTask);
 

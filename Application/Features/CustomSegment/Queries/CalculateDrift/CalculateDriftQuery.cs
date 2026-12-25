@@ -7,6 +7,7 @@ public class CalculateDriftQuery : IRequest<CalculateDriftQueryResponse>
     public string ProductGroup { get; set; } = string.Empty;
     public DateTime WeekStart { get; set; }
     public DateTime WeekEnd { get; set; }
+    public bool IncludeOptionalProduct { get; set; }
 
     public CalculateDriftFilters Filters { get; set; } = new();
 }

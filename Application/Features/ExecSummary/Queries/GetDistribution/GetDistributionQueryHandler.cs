@@ -15,16 +15,16 @@ public class GetDistributionQueryHandler : IRequestHandler<GetDistributionQuery,
     public async Task<GetDistributionQueryResponse> Handle(GetDistributionQuery request, CancellationToken cancellationToken)
     {
         var brandsTask = _repository.GetBrandDistributionAsync(
-            request.ProductGroup, request.StartDate, request.EndDate, cancellationToken);
+            request.ProductGroup, request.StartDate, request.EndDate, request.IncludeOptionalProduct, cancellationToken);
         
         var vehicleAgesTask = _repository.GetVehicleAgeDistributionAsync(
-            request.ProductGroup, request.StartDate, request.EndDate, cancellationToken);
+            request.ProductGroup, request.StartDate, request.EndDate, request.IncludeOptionalProduct, cancellationToken);
         
         var stepsTask = _repository.GetStepDistributionAsync(
-            request.ProductGroup, request.StartDate, request.EndDate, cancellationToken);
+            request.ProductGroup, request.StartDate, request.EndDate, request.IncludeOptionalProduct, cancellationToken);
         
         var insuredAgesTask = _repository.GetInsuredAgeDistributionAsync(
-            request.ProductGroup, request.StartDate, request.EndDate, cancellationToken);
+            request.ProductGroup, request.StartDate, request.EndDate, request.IncludeOptionalProduct, cancellationToken);
 
         await Task.WhenAll(brandsTask, vehicleAgesTask, stepsTask, insuredAgesTask);
 

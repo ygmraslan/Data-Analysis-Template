@@ -1,8 +1,9 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect} from 'react'
 import * as dashboardApi from '../../api/dashboardApi'
 import { exportHeatmap } from '../../api/exportApi'
 import { useExport } from '../../hooks/useExport'
 import HeatmapTable from '../ui/HeatmapTable'
+import Card from '../ui/Card'
 import { SkeletonBlock, SkeletonCard, SkeletonRow } from '../ui/Skeleton'
 
 const HeatmapSkeleton = () => (
@@ -38,16 +39,9 @@ export default function HeatmapSection({ productGroup, filter }) {
   const [loading, setLoading] = useState(true)
   const [error,   setError]   = useState('')
 
-  const fileName = useMemo(() => {
-    if (!data.length) return `NetPrim_Heatmap_${productGroup}.xlsx`
-    const first = data[0].week
-    const last  = data[data.length - 1].week
-    return `NetPrim_Heatmap_${productGroup}_${first}-${last}.xlsx`
-  }, [data, productGroup])
 
   const { trigger: handleExport, loading: exportLoading } = useExport(
-    () => exportHeatmap(productGroup),
-    fileName
+    () => exportHeatmap(productGroup)
   )
 
   useEffect(() => {
@@ -65,8 +59,8 @@ export default function HeatmapSection({ productGroup, filter }) {
   )
 
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+    <Card>
       <HeatmapTable data={data} onExport={handleExport} exportLoading={exportLoading} />
-    </div>
+    </Card>
   )
 }

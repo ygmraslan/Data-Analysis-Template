@@ -1,3 +1,5 @@
+using DataAnalysis.Application.Features.AuthLogs.Abstractions;
+using DataAnalysis.Domain.Entities.Logging;
 using DataAnalysis.Application.Common;
 using DataAnalysis.Application.Common.Interfaces;
 using DataAnalysis.Application.Common.Settings;
@@ -17,6 +19,7 @@ public class ForgotPasswordCommandHandler : IRequestHandler<ForgotPasswordComman
     private readonly ITokenService _tokenService;
     private readonly AppSettings _appSettings;
     private readonly EnvironmentSettings _environmentSettings;
+    private readonly IAuthLogWriter _authLog;
     private readonly ILogger<ForgotPasswordCommandHandler> _logger;
 
     public ForgotPasswordCommandHandler(
@@ -26,6 +29,7 @@ public class ForgotPasswordCommandHandler : IRequestHandler<ForgotPasswordComman
         ITokenService tokenService,
         IOptions<AppSettings> appSettings,
         IOptions<EnvironmentSettings> environmentSettings,
+        IAuthLogWriter authLog,
         ILogger<ForgotPasswordCommandHandler> logger)
     {
         _authRepository = authRepository;
@@ -34,6 +38,7 @@ public class ForgotPasswordCommandHandler : IRequestHandler<ForgotPasswordComman
         _tokenService = tokenService;
         _appSettings = appSettings.Value;
         _environmentSettings = environmentSettings.Value;
+        _authLog = authLog;
         _logger = logger;
     }
 
@@ -46,6 +51,8 @@ public class ForgotPasswordCommandHandler : IRequestHandler<ForgotPasswordComman
         if (user == null)
         {
             _logger.LogWarning("Password reset requested for unknown or inactive email: {Email}", request.Email);
+            await _authLog.WriteAsync(new AuthLogEntry(AuthEvent.Password, AuthResult.Failed, 
+                "Kayıtlı olmayan ya da pasif bir hesap için şifre sıfırlama istendi", Email: request.Email));
             return Result.Ok();
         }
 
@@ -79,10 +86,12 @@ public class ForgotPasswordCommandHandler : IRequestHandler<ForgotPasswordComman
 
             var resetLink = $"{baseUrl}/reset-password?token={resetToken}";
             await _emailService.SendPasswordResetEmailAsync(user.Email, resetLink);
+            await _authLog.WriteAsync(new AuthLogEntry(AuthEvent.Password, AuthResult.Success, "Şifre sıfırlama bağlantısı istedi", user.Id));
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to send reset email for UserId: {UserId}", user.Id);
+            await _authLog.WriteAsync(new AuthLogEntry(AuthEvent.Password, AuthResult.Failed, "Şifre sıfırlama bağlantısı istedi, e-posta gönderilemedi", user.Id));
         }
 
         return Result.Ok();

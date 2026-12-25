@@ -13,7 +13,7 @@ React + Vite + Tailwind + Zustand client.
 
 ## What was templated (you must fill these in)
 
-1. **Source table** — `Infrastructure/Octopus/OctopusConnection.cs`
+1. **Source table** — `Infrastructure/SourceDb/SourceDbConnection.cs`
    `PolicyTable` is set to `"dbo.YOUR_FACT_TABLE"`. Replace with your table.
 
 2. **Repository queries** — `Infrastructure/Repositories/*Repository.cs`
@@ -23,12 +23,25 @@ React + Vite + Tailwind + Zustand client.
    implement it. Implement against the matching DTO in
    `Application/Features/<Feature>/Dtos`.
 
-3. **Dynamic filter mapping** — `Infrastructure/Octopus/FilterSqlBuilder.cs`
+3. **Dynamic filter mapping** — `Infrastructure/SourceDb/FilterSqlBuilder.cs`
    Filter dimensions map to `YOUR_*_COLUMN` placeholders. Replace with real
    columns and keep using Dapper parameters (do not concatenate user input).
 
 4. **Product catalog mapping** — `Application/Common/Filters/FilterCatalog.cs`
    Maps product codes to source values for your domain.
+
+5. **Report engine catalog** — `Persistence/SeedData/ReportingSeed.cs`
+   Table and column names are placeholders and the measures are common textbook
+   metrics (loss ratio, frequency, severity). Replace them with your own catalog.
+
+6. **Conversion report** — `ConversionCatalog.cs`, `ConversionLookups.cs`
+   Cancellation types, sort keys and lookup lists are samples.
+
+7. **Logo** — put `logo.png` in `Infrastructure/Pdf/Assets/` to show it in PDF
+   reports. Without it a text title is used.
+
+8. **Migrations** — none are included. Create the first one after adjusting the model:
+   `dotnet ef migrations add InitialCreate -p Persistence -s API`
 
 ## Configuration (no secrets are committed)
 

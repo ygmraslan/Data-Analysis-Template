@@ -6,6 +6,8 @@ import PageTitle from '../../components/ui/PageTitle'
 import SectionLabel from '../../components/ui/SectionLabel'
 import ReportExportButton from '../../components/ui/ReportExportButton'
 import DetailFilterModal from '../../components/filters/DetailFilterModal'
+import ProductGroupToggle from '../../components/filters/ProductGroupToggle'
+import OptionalProductToggle from '../../components/filters/OptionalProductToggle'
 import AgencyKpiSection from '../../components/agency/AgencyKpiSection'
 import AgencyRegionSection from '../../components/agency/AgencyRegionSection'
 import AgencyListSection from '../../components/agency/AgencyListSection'
@@ -18,10 +20,9 @@ export default function Agency() {
   const filter          = useDetailFilterStore(s => s.filter)
   const setProductGroup = useDetailFilterStore(s => s.setProductGroup)
   const setFilter       = useDetailFilterStore(s => s.setFilter)
+  const setIncludeOptionalProduct = useDetailFilterStore(s => s.setIncludeOptionalProduct)
 
   const [selectedAgency, setSelectedAgency] = useState('')
-
-  const today = new Date().toISOString().slice(0, 10).replace(/-/g, '')
 
   const handleDefaultAgency = (agencyCode) => {
     if (!selectedAgency) {
@@ -35,26 +36,16 @@ export default function Agency() {
 
   const actions = (
     <div className="flex items-center gap-2">
-      <div className="flex items-center gap-1 bg-slate-100 dark:bg-white/8 rounded-lg p-1">
-        {['KASKO', 'TRAFIK'].map(pg => (
-          <button
-            key={pg}
-            onClick={() => setProductGroup(pg)}
-            className={`px-5 py-1.5 rounded-md text-xs font-semibold transition-all ${
-              productGroup === pg
-                ? 'bg-white dark:bg-white/15 text-slate-800 dark:text-white shadow-sm'
-                : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-            }`}
-          >
-            {pg}
-          </button>
-        ))}
-      </div>
+      <ProductGroupToggle value={productGroup} onChange={setProductGroup} />
+      <OptionalProductToggle
+        productGroup={productGroup}
+        value={filter.includeOptionalProduct}
+        onChange={setIncludeOptionalProduct}
+      />
       <DetailFilterModal productGroup={productGroup} value={filter} onChange={setFilter} />
       {hasPermission('Agency.Report.Export') && (
         <ReportExportButton
           exportFn={() => exportAgencyReport(productGroup,filter)}
-          fileName={`AcenteRaporu_${productGroup}_${today}.pdf`}
         />
       )}
     </div>

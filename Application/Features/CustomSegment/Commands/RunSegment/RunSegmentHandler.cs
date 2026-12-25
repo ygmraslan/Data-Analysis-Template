@@ -1,4 +1,5 @@
 using DataAnalysis.Application.Common.Enums;
+using DataAnalysis.Application.Common.Filters;
 using DataAnalysis.Application.Features.CustomSegment.Abstractions;
 using DataAnalysis.Application.Features.CustomSegment.Dtos;
 using MediatR;
@@ -8,18 +9,18 @@ namespace DataAnalysis.Application.Features.CustomSegment.Commands.RunSegment;
 
 public class RunSegmentHandler : IRequestHandler<RunSegmentCommand, RunSegmentResponse>
 {
-    private readonly ICustomSegmentRepository _octopusRepository;
+    private readonly ICustomSegmentRepository _sourceRepository;
     private readonly ICustomSegmentDbRepository _dbRepository;
     private readonly ICustomSegmentAiService _aiService;
     private readonly ILogger<RunSegmentHandler> _logger;
 
     public RunSegmentHandler(
-        ICustomSegmentRepository octopusRepository,
+        ICustomSegmentRepository sourceRepository,
         ICustomSegmentDbRepository dbRepository,
         ICustomSegmentAiService aiService,
         ILogger<RunSegmentHandler> logger)
     {
-        _octopusRepository = octopusRepository;
+        _sourceRepository = sourceRepository;
         _dbRepository = dbRepository;
         _aiService = aiService;
         _logger = logger;
@@ -40,19 +41,23 @@ public class RunSegmentHandler : IRequestHandler<RunSegmentCommand, RunSegmentRe
         var startDate = request.WeekStart.AddDays(-49);
         var endDate = request.WeekEnd;
 
+        var productGroup = Enum.Parse<ProductGroup>(segment.ProductGroup);
+        var includeOptionalProduct = FilterCatalog.NormalizeOptionalProduct(
+            productGroup, request.IncludeOptionalProduct);
+
         // Cache kontrol
         var cachedResult = await _dbRepository.GetCachedResultAsync(
-            request.SegmentId, startDate, endDate, cancellationToken);
+            request.SegmentId, startDate, endDate, includeOptionalProduct, cancellationToken);
 
         if (cachedResult != null)
         {
             return MapToResponse(cachedResult, fromCache: true);
         }
 
-        // Octopus'tan hesapla
-        var productGroup = Enum.Parse<ProductGroup>(segment.ProductGroup);
-        var weeklyData = await _octopusRepository.CalculateDriftAsync(
-            productGroup, segment.Filters, startDate, endDate, cancellationToken);
+        // kaynak veritabanı hesapla
+        var weeklyData = await _sourceRepository.CalculateDriftAsync(
+            productGroup, segment.Filters, startDate, endDate,
+            includeOptionalProduct, cancellationToken);
 
         if (weeklyData.Count == 0)
         {
@@ -71,6 +76,7 @@ public class RunSegmentHandler : IRequestHandler<RunSegmentCommand, RunSegmentRe
             SegmentId = request.SegmentId,
             StartDate = startDate,
             EndDate = endDate,
+            IncludeOptionalProduct = includeOptionalProduct,
             TotalPolicy = weeklyData.Sum(x => x.TotalPolicy),
             SegmentCount = weeklyData.Sum(x => x.SegmentCount),
             StartShare = firstWeek.SegmentShare,

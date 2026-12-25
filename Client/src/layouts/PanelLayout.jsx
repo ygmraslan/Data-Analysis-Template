@@ -159,6 +159,72 @@ const navConfig = [
     ],
   },
   {
+    label: 'Raporlar',
+    icon: (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M3 3v18h18" />
+        <path d="M7 15l4-4 3 3 5-6" />
+        <polyline points="19 8 19 12 15 12" />
+      </svg>
+    ),
+    children: [
+      {
+        label: 'Poliçeleştirme Analizi',
+        section: 'Poliçeleştirme',
+        path: '/conversion',
+        permission: 'Conversion.Breakdown.View',
+        icon: (
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <path d="M9 15l2 2 4-4" />
+          </svg>
+        ),
+      },
+      {
+        label: 'Senelik Bakış',
+        section: 'Poliçeleştirme',
+        path: '/conversion/yearly',
+        permission: 'Conversion.Breakdown.View',
+        icon: (
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" />
+            <line x1="16" y1="2" x2="16" y2="6" />
+            <line x1="8" y1="2" x2="8" y2="6" />
+            <line x1="3" y1="10" x2="21" y2="10" />
+          </svg>
+        ),
+      },
+      {
+        label: 'Karlılık Raporu',
+        section: 'Karlılık',
+        path: '/profitability',
+        permission: 'Profitability.Report.View',
+        icon: (
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <line x1="12" y1="1" x2="12" y2="23" />
+            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+          </svg>
+        ),
+      },
+      {
+        label: 'Karlılık Ölçüleri',
+        section: 'Karlılık',
+        path: '/profitability/measures',
+        permission: 'Profitability.Measure.Edit',
+        icon: (
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <rect x="4" y="2" width="16" height="20" rx="2" />
+            <line x1="8" y1="6" x2="16" y2="6" />
+            <line x1="8" y1="11" x2="8" y2="11.01" /><line x1="12" y1="11" x2="12" y2="11.01" /><line x1="16" y1="11" x2="16" y2="11.01" />
+            <line x1="8" y1="15" x2="8" y2="15.01" /><line x1="12" y1="15" x2="12" y2="15.01" /><line x1="16" y1="15" x2="16" y2="18" />
+            <line x1="8" y1="18" x2="8" y2="18.01" /><line x1="12" y1="18" x2="12" y2="18.01" />
+          </svg>
+        ),
+      },
+    ],
+  },
+  {
     label: 'Admin',
     icon: (
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -189,7 +255,7 @@ const navConfig = [
       {
         label: 'Denetim Kayıtları',
         path: '/audit-logs',
-        permission: 'AuditLogs.View',
+        permission: ['AuditLogs.View', 'AuthLogs.View'],
         icon: (
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -224,18 +290,118 @@ function getDisplayName(user) {
   return 'Kullanıcı'
 }
 
+/**
+ * Alt menü maddelerini bölümlere ayırır (ör. Raporlar › Poliçeleştirme / Karlılık).
+ * Masaüstü açılır menü ile mobil menü aynı görünümdedir (renderSections): bölüm satırına tıklayınca
+ * maddeleri aşağı açılır/kapanır. Yeni bölüm için maddeye section yazmak ve aşağıdaki
+ * SECTION_ICONS'a simge eklemek yeter.
+ * Yetkisi olmayan maddeler önceden elendiği için maddesi kalmayan bölüm görünmez.
+ * Bölümü olmayan menülerde tek, başlıksız bir grup döner.
+ */
+function groupBySection(visible) {
+  const groups = []
+  for (const child of visible) {
+    const last = groups.at(-1)
+    if (last && last.section === (child.section ?? null)) last.items.push(child)
+    else groups.push({ section: child.section ?? null, items: [child] })
+  }
+  return groups
+}
+
+// Bölüm satırındaki simgeler (bölüm adına göre).
+const SECTION_ICONS = {
+  'Poliçeleştirme': (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><path d="M9 15l2 2 4-4" />
+    </svg>
+  ),
+  'Karlılık': (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <line x1="12" y1="1" x2="12" y2="23" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+    </svg>
+  ),
+}
+
+function DesktopMenuLink({ child, active }) {
+  return (
+    <NavLink
+      to={child.path}
+      className={`flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium transition-colors whitespace-nowrap
+        ${active
+          ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10'
+          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/6'
+        }`}
+    >
+      <span className={`flex-shrink-0 ${active ? 'text-emerald-500' : 'text-slate-400 dark:text-slate-500'}`}>{child.icon}</span>
+      {child.label}
+    </NavLink>
+  )
+}
+
 export default function PanelLayout() {
   const navigate = useNavigate()
   const location = useLocation()
   const { user, logout } = useAuthStore()
   const { isDark, toggleTheme } = useThemeStore()
-  const { hasPermission } = usePermission()
+  const { hasPermission: hasOne, hasAnyPermission } = usePermission()
+  // Menü öğesinin yetkisi tek ad ya da liste (listeden biri yeter).
+  const hasPermission = (p) => (Array.isArray(p) ? hasAnyPermission(p) : hasOne(p))
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [openGroups, setOpenGroups] = useState({})
+  // Bölümlü menünün (Raporlar) açık bölümleri (mobil ve masaüstü ortak); seçilmemişse aktif sayfanın bölümü açıktır.
+  const [openSections, setOpenSections] = useState({})
   const [logoutModalOpen, setLogoutModalOpen] = useState(false)
   const [logoutLoading, setLogoutLoading] = useState(false)
   const userMenuRef = useRef(null)
+
+  // Bölümlü alt menü (Raporlar): mobil ve masaüstü aynı görünümü kullanır. Bölüm satırına tıklayınca
+  // maddeleri aşağı açılır/kapanır; kullanıcı dokunmadıysa açık sayfanın bölümü açıktır.
+  const renderSections = (menuLabel, visible, aktifYol) =>
+    groupBySection(visible).map(group => {
+      const mobileLink = (child) => (
+        <NavLink
+          key={child.path}
+          to={child.path}
+          className={`flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors
+            ${child.path === aktifYol
+              ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10'
+              : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/8'
+            }`}
+        >
+          <span className={`flex-shrink-0 ${child.path === aktifYol ? 'text-emerald-500' : 'text-slate-400 dark:text-slate-500'}`}>
+            {child.icon}
+          </span>
+          {child.label}
+        </NavLink>
+      )
+      if (!group.section || group.items.length === 1) return group.items.map(mobileLink)
+
+      const key = `${menuLabel}/${group.section}`
+      const active = group.items.some(c => c.path === aktifYol)
+      const open = openSections[key] ?? active
+      return (
+        <div key={key}>
+          <button
+            onClick={() => setOpenSections(prev => ({ ...prev, [key]: !open }))}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors
+              ${active ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/8'}`}
+          >
+            <span className={`flex-shrink-0 ${active ? 'text-emerald-500' : 'text-slate-400 dark:text-slate-500'}`}>{SECTION_ICONS[group.section]}</span>
+            <span className="flex-1 text-left">{group.section}</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+              className={`flex-shrink-0 text-slate-400 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}>
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
+          {open && (
+            <div className="ml-3 pl-3 border-l border-slate-200 dark:border-white/8 space-y-0.5 mb-1">
+              {group.items.map(mobileLink)}
+            </div>
+          )}
+        </div>
+      )
+    })
 
   useEffect(() => {
     const handler = (e) => {
@@ -296,8 +462,24 @@ export default function PanelLayout() {
     }
   }
 
-  const desktopLinkClass = ({ isActive }) =>
-    `flex items-center gap-2 px-4 h-full text-sm font-medium border-b-2 transition-all duration-200 whitespace-nowrap
+  /**
+   * Aktif alt menü maddesinin yolu — en uzun eşleşen kazanır.
+   * NavLink varsayılanı alt yolları da eşleştirdiği için /conversion/yearly
+   * açıkken /conversion maddesi de aktif sayılıyor ve iki madde birden
+   * yeşile dönüyordu. Burada en belirgin eşleşme tek başına aktif olur;
+   * /users/5 gibi gerçek detay sayfaları ise üst maddeyi işaretlemeye devam eder.
+   */
+  const aktifCocukYolu = (children) => {
+    const eslesen = children.filter(c =>
+      location.pathname === c.path || location.pathname.startsWith(`${c.path}/`))
+
+    if (eslesen.length === 0) return null
+
+    return eslesen.reduce((a, b) => (b.path.length > a.path.length ? b : a)).path
+  }
+
+   const desktopLinkClass = ({ isActive }) =>
+    `flex items-center gap-1.5 lg:gap-2 px-2 lg:px-4 h-11 text-sm font-medium border-b-2 transition-all duration-200 min-w-0
     ${isActive
       ? 'text-slate-900 dark:text-white border-emerald-500 bg-emerald-50 dark:bg-white/6'
       : 'text-slate-500 dark:text-slate-300 border-transparent hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/4'
@@ -373,7 +555,8 @@ export default function PanelLayout() {
                   const visible = getVisibleChildren(item.children)
                   if (visible.length === 0) return null
                   const isOpen = openGroups[item.label] || false
-                  const isGroupActive = visible.some(c => location.pathname.startsWith(c.path))
+                  const aktifYol = aktifCocukYolu(visible)
+                  const isGroupActive = aktifYol !== null
 
                   return (
                     <div key={item.label}>
@@ -401,12 +584,7 @@ export default function PanelLayout() {
                       {/* Alt menüler */}
                       {isOpen && (
                         <div className="ml-3 pl-3 border-l border-slate-200 dark:border-white/8 space-y-0.5 mt-0.5 mb-1">
-                          {visible.map((child) => (
-                            <NavLink key={child.path} to={child.path} className={mobileLinkClass}>
-                              <span className="text-slate-400 dark:text-slate-500 flex-shrink-0">{child.icon}</span>
-                              {child.label}
-                            </NavLink>
-                          ))}
+                          {renderSections(item.label, visible, aktifYol)}
                         </div>
                       )}
                     </div>
@@ -563,19 +741,19 @@ export default function PanelLayout() {
           </div>
         </div>
       </header>
-
-      {/* ── Alt Navigasyon — sadece masaüstünde ── */}
+     
+            {/* ── Alt Navigasyon — sadece masaüstünde ── */}
       <nav className="hidden md:block sticky top-14 z-30 border-b border-slate-200 dark:border-white/6 shadow-sm bg-slate-50 dark:bg-[#001229]">
-        <div className="flex items-center h-11 px-6 gap-1">
+        <div className="flex items-center h-11 px-4 lg:px-6 gap-0.5 lg:gap-1 min-w-0">
           {navConfig.map((item) => {
             if (item.path) {
               // Permission kontrolü - yetkisi yoksa gösterme
               if (item.permission && !hasPermission(item.permission)) return null
-              
+
               return (
                 <NavLink key={item.path} to={item.path} className={desktopLinkClass}>
-                  {item.icon}
-                  {item.label}
+                  <span className="flex-shrink-0">{item.icon}</span>
+                  <span className="truncate">{item.label}</span>
                 </NavLink>
               )
             }
@@ -583,51 +761,44 @@ export default function PanelLayout() {
             if (item.children) {
               const visible = getVisibleChildren(item.children)
               if (visible.length === 0) return null
-              const isGroupActive = visible.some(c => location.pathname.startsWith(c.path))
+              const aktifYol = aktifCocukYolu(visible)
+                  const isGroupActive = aktifYol !== null
 
               return (
                 <div
                   key={item.label}
-                  className="relative h-full flex items-center group"
+                  className="relative h-11 flex items-center group min-w-0"
                 >
                   <button
-                    className={`flex items-center gap-2 px-4 h-full text-sm font-medium border-b-2 transition-all duration-200 whitespace-nowrap
+                    className={`flex items-center gap-1.5 lg:gap-2 px-2 lg:px-4 h-11 text-sm font-medium border-b-2 transition-all duration-200 min-w-0
                       ${isGroupActive
                         ? 'text-slate-900 dark:text-white border-emerald-500 bg-emerald-50 dark:bg-white/6'
                         : 'text-slate-500 dark:text-slate-300 border-transparent hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/4'
                       }`}
                   >
-                    {item.icon}
-                    {item.label}
+                    <span className="flex-shrink-0">{item.icon}</span>
+                    <span className="truncate">{item.label}</span>
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-                      className="transition-transform duration-200 group-hover:rotate-180">
+                      className="flex-shrink-0 transition-transform duration-200 group-hover:rotate-180">
                       <polyline points="6 9 12 15 18 9" />
                     </svg>
                   </button>
 
-                  {/* Dropdown — hover ile */}
-                  <div className="absolute top-full left-0 w-48 border rounded-b-xl shadow-lg overflow-hidden
-                    opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-150
-                    bg-slate-50 border-slate-200 dark:bg-[#001229] dark:border-white/6">
-                    {visible.map((child) => (
-                      <NavLink
-                        key={child.path}
-                        to={child.path}
-                        className={({ isActive }) =>
-                          `flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium transition-colors
-                          ${isActive
-                            ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10'
-                            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/6'
-                          }`
-                        }
-                      >
-                        <span className={location.pathname === child.path ? 'text-emerald-500' : 'text-slate-400 dark:text-slate-500'}>
-                          {child.icon}
-                        </span>
-                        {child.label}
-                      </NavLink>
-                    ))}
-                  </div>
+                  {/* Dropdown — hover ile. Bölümlü menü (Raporlar) mobildeki görünümün aynısıdır. */}
+                  {(() => {
+                    const sectioned = visible.some(c => c.section)
+                    return (
+                      <div className={`absolute top-full left-0
+                        ${sectioned ? 'w-64 p-2 space-y-0.5' : 'min-w-full w-max overflow-hidden'}
+                        border rounded-b-xl shadow-lg
+                        opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-150
+                        bg-slate-50 border-slate-200 dark:bg-[#001229] dark:border-white/6`}>
+                        {sectioned
+                          ? renderSections(item.label, visible, aktifYol)
+                          : visible.map(child => <DesktopMenuLink key={child.path} child={child} active={child.path === aktifYol} />)}
+                      </div>
+                    )
+                  })()}
                 </div>
               )
             }

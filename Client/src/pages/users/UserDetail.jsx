@@ -13,6 +13,9 @@ import ConfirmModal from '../../components/ui/ConfirmModal'
 import { usePermission } from '../../hooks/usePermission'
 import PageTitle from '../../components/ui/PageTitle'
 import Label from '../../components/ui/Label'
+import RoleBadge from '../../components/ui/RoleBadge'
+import { roleTone } from '../../utils/roles'
+import useAuthStore from '../../store/authStore'
 import permissionsApi from '../../api/permissionsApi'
 
 const schema = z.object({
@@ -25,6 +28,7 @@ export default function UserDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { hasPermission } = usePermission()
+  const currentUserId = useAuthStore(st => st.user?.userId)
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState('general')
@@ -35,6 +39,7 @@ export default function UserDetail() {
   const [actionError, setActionError] = useState('')
   const [actionSuccess, setActionSuccess] = useState('')
   const [userPermissions, setUserPermissions] = useState([])
+  const [roles, setRoles] = useState([])
   const [permissionsLoading, setPermissionsLoading] = useState(false)
   const [confirmModal, setConfirmModal] = useState({ isOpen: false, action: null, title: '', description: '', variant: 'danger', confirmText: '' })
 
@@ -56,13 +61,25 @@ export default function UserDetail() {
     }
   }
 
+  // Roller Roles tablosundan gelir (ad, seviye, açıklama).
+  const fetchRoles = async () => {
+    try {
+      const response = await permissionsApi.getRoles()
+      setRoles(response.data.value)
+    } catch {
+      setRoles([])
+    }
+  }
+
   const fetchPermissions = async () => {
     setPermissionsLoading(true)
     try {
       const response = await permissionsApi.getPermissions(id)
       const data = response.data.value
       const assigned = data.modules.flatMap(m =>
-        m.permissions.filter(p => p.isAssigned).map(p => ({ module: m.name, description: p.description || p.name }))
+        m.permissions
+          .filter(p => p.isAssigned || p.isInherited)
+          .map(p => ({ module: m.name, description: p.description || p.name, inherited: p.isInherited }))
       )
       setUserPermissions(assigned)
     } catch {
@@ -119,6 +136,16 @@ export default function UserDetail() {
         variant: 'danger',
         confirmText: 'MFA Sıfırla',
       },
+      ...Object.fromEntries(roles.map(r => {
+        const current = roles.find(x => x.id === user.roleId)
+        const downgrade = current && r.level < current.level
+        return [`role:${r.id}`, {
+          title: `${r.name} Olarak Ata`,
+          description: `${user.firstName} ${user.lastName} adlı kullanıcı ${user.roleName} rolünden ${r.name} rolüne alınacak. ${r.description ?? ''} Kişisel yetkileri korunur. Onaylıyor musunuz?`,
+          variant: downgrade ? 'danger' : r.hasAllPermissions ? 'warning' : 'primary',
+          confirmText: `${r.name} Yap`,
+        }]
+      })),
     }
     setConfirmModal({ isOpen: true, action, ...configs[action] })
   }
@@ -131,6 +158,8 @@ export default function UserDetail() {
       resetPassword: 'Yeni şifre üretildi ve kullanıcıya e-posta ile gönderildi.',
       resetMfa: 'MFA sıfırlandı.',
     }
+    const roleTarget = action?.startsWith('role:') ? Number(action.split(':')[1]) : null
+    if (roleTarget !== null) successMessages[action] = `Kullanıcının rolü ${roles.find(r => r.id === roleTarget)?.name ?? ''} olarak güncellendi.`
 
     setActionLoading(action)
     setActionError('')
@@ -142,6 +171,7 @@ export default function UserDetail() {
       if (action === 'unlock') await usersApi.unlockUser(id)
       if (action === 'resetPassword') await usersApi.resetPassword(id)
       if (action === 'resetMfa') await usersApi.resetMfa(id)
+      if (roleTarget !== null) await permissionsApi.setUserRole({ userId: Number(id), roleId: roleTarget })
       setActionSuccess(successMessages[action])
       await fetchUser()
     } catch (err) {
@@ -155,6 +185,8 @@ export default function UserDetail() {
     { key: 'general', label: 'Genel Bilgiler' },
     { key: 'security', label: 'Güvenlik' },
     ...(hasPermission('Permissions.View') ? [{ key: 'permissions', label: 'Yetkiler' }] : []),
+    // Rol atama yalnızca Süper Admin'e açık (Roles.Assign).
+    ...(hasPermission('Roles.Assign') ? [{ key: 'role', label: 'Adminlik' }] : []),
   ]
 
   if (!hasPermission('Users.ViewDetail')) {
@@ -221,6 +253,7 @@ export default function UserDetail() {
             <p className="text-sm text-slate-400 dark:text-slate-500 mb-5 break-all px-2">{user.email}</p>
 
             <div className="flex flex-col items-center gap-2 mb-6 w-full">
+              <RoleBadge code={user.roleCode} name={user.roleName} />
               <StatusBadge isActive={user.isActive} isLocked={user.isLocked} />
               <MfaBadge hasMfa={user.hasMfa} />
             </div>
@@ -260,6 +293,7 @@ export default function UserDetail() {
                     setUpdateError('')
                     setUpdateSuccess('')
                     if (tab.key === 'permissions') fetchPermissions()
+                    if (tab.key === 'role') fetchRoles()
                   }}
                   className={`px-5 md:px-6 py-4 text-sm font-semibold transition-colors border-b-2 -mb-px
                     ${activeTab === tab.key
@@ -469,6 +503,70 @@ export default function UserDetail() {
               </div>
             )}
 
+            {/* Adminlik (rol atama) */}
+            {activeTab === 'role' && (() => {
+              const isSelf = user.id === currentUserId
+              const current = roles.find(r => r.id === user.roleId)
+              // Atanabilecek roller: mevcut rol dışındakiler, en yetkiliden başlayarak.
+              const options = roles.filter(r => r.id !== user.roleId).sort((a, b) => b.level - a.level)
+
+              return (
+                <div className="p-4 md:p-6 space-y-4">
+                  <AlertMessage type="error" message={actionError} />
+                  <AlertMessage type="success" message={actionSuccess} />
+
+                  {/* Mevcut rol */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-4 py-4 rounded-xl bg-slate-50 dark:bg-white/4 border border-slate-100 dark:border-white/8">
+                    <div>
+                      <p className="text-sm font-semibold text-slate-800 dark:text-white mb-0.5">Mevcut Rol</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {current?.description}
+                        {isSelf && ' Kendi rolünüzü değiştiremezsiniz; bunu başka bir Süper Admin yapabilir.'}
+                      </p>
+                    </div>
+                    <RoleBadge code={user.roleCode} name={user.roleName} />
+                  </div>
+
+                  {options.map(role => {
+                    const action = `role:${role.id}`
+                    const downgrade = current && role.level < current.level
+                    return (
+                      <div key={role.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-4 py-4 rounded-xl bg-slate-50 dark:bg-white/4 border border-slate-100 dark:border-white/8">
+                        <div className="flex items-start sm:items-center gap-3">
+                          <div className="w-10 h-10 md:w-8 md:h-8 rounded-lg bg-white dark:bg-white/8 flex items-center justify-center flex-shrink-0 mt-1 sm:mt-0">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-slate-500 dark:text-slate-400 md:w-[15px] md:h-[15px]">
+                              {role.isDefault
+                                ? <><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></>
+                                : <><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />{role.hasAllPermissions && <polyline points="9 12 11 14 15 10" />}</>}
+                            </svg>
+                          </div>
+                          <div>
+                            <p className="text-sm font-semibold text-slate-800 dark:text-white mb-0.5">
+                              {downgrade && role.isDefault ? 'Yöneticiliği kaldır' : `${role.name} olarak ata`}
+                            </p>
+                            <p className="text-xs text-slate-500 dark:text-slate-400">{role.description}</p>
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => openConfirm(action)}
+                          disabled={isSelf || !!actionLoading}
+                          className={`w-full sm:w-auto flex justify-center items-center gap-2 px-4 py-2.5 sm:py-2 rounded-lg text-sm sm:text-xs font-semibold transition-all whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed border
+                            ${downgrade && role.isDefault
+                              ? 'bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-500/20 border-red-200 dark:border-red-500/20'
+                              : roleTone(role.code)}`}
+                        >
+                          {actionLoading === action && (
+                            <svg className="animate-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg>
+                          )}
+                          {role.name} Yap
+                        </button>
+                      </div>
+                    )
+                  })}
+                </div>
+              )
+            })()}
+
             {/* Yetkiler */}
             {activeTab === 'permissions' && (
               <div className="p-4 md:p-6">
@@ -490,7 +588,7 @@ export default function UserDetail() {
                     {Object.entries(
                       userPermissions.reduce((acc, p) => {
                         if (!acc[p.module]) acc[p.module] = []
-                        acc[p.module].push(p.description)
+                        acc[p.module].push(p)
                         return acc
                       }, {})
                     ).map(([moduleName, perms]) => (
@@ -504,7 +602,12 @@ export default function UserDetail() {
                               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-emerald-500 flex-shrink-0">
                                 <polyline points="20 6 9 17 4 12" />
                               </svg>
-                              <span className="text-sm text-slate-700 dark:text-slate-300 leading-snug">{perm}</span>
+                              <span className="flex-1 text-sm text-slate-700 dark:text-slate-300 leading-snug">{perm.description}</span>
+                              {perm.inherited && (
+                                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full flex-shrink-0 bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-500/25">
+                                  {`Rolden (${user.roleName})`}
+                                </span>
+                              )}
                             </div>
                           ))}
                         </div>

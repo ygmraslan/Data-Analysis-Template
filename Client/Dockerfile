@@ -1,12 +1,17 @@
+# Sürümler sabit: ":latest" etiketleri yeni major sürüm çıkınca kendiliğinden
+# değişir ve build/çalışma bozulabilir. Pipeline'daki "build --pull" ile her
+# deploy'da aynı major sürümün en güncel güvenlik yamaları yine çekilir.
+
 # ---- Build Stage ----
-FROM cgr.dev/chainguard/node:latest-dev AS build
+# Node 22 LTS (Vite 7 için Node 20.19+ / 22.12+ gerekir)
+FROM node:22-bookworm-slim AS build
 
 WORKDIR /app
 
-COPY --chown=node:node package.json package-lock.json ./
+COPY package.json package-lock.json ./
 RUN npm ci
 
-COPY --chown=node:node . .
+COPY . .
 
 # API istekleri nginx reverse proxy uzerinden gidecek
 # /api path'i nginx tarafindan backend'e yonlendirilecek
@@ -15,7 +20,8 @@ ENV VITE_API_URL=/api
 RUN npm run build
 
 # ---- Production Stage ----
-FROM cgr.dev/chainguard/nginx:latest AS final
+# Root olmayan kullanıcıyla 8080'de çalışan resmi nginx imajı (stable kanal)
+FROM nginxinc/nginx-unprivileged:stable-alpine AS final
 
 COPY --from=build /app/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/nginx.conf

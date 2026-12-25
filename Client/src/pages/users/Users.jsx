@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import usersApi from '../../api/usersApi'
 import { formatDate } from '../../utils/formatDate'
+import RoleBadge from '../../components/ui/RoleBadge'
 import StatusBadge from '../../components/ui/StatusBadge'
 import MfaBadge from '../../components/ui/MfaBadge'
 import Pagination from '../../components/ui/Pagination'
@@ -155,8 +156,9 @@ export default function Users() {
                       </h4>
                       <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5 break-all">{user.email}</p>
                     </div>
-                    <div className="shrink-0">
+                    <div className="shrink-0 flex flex-col items-end gap-1.5">
                       <StatusBadge isActive={user.isActive} isLocked={user.isLocked} />
+                      <RoleBadge code={user.roleCode} name={user.roleName} />
                     </div>
                   </div>
                   
@@ -183,6 +185,7 @@ export default function Users() {
                   <tr className="border-b border-slate-100 dark:border-white/8 bg-slate-50/50 dark:bg-white/2">
                     <TableHead>Ad Soyad</TableHead>
                     <TableHead>E-posta</TableHead>
+                    <TableHead>Rol</TableHead>
                     <TableHead>Son Giriş</TableHead>
                     <TableHead>MFA</TableHead>
                     <TableHead>Durum</TableHead>
@@ -200,6 +203,7 @@ export default function Users() {
                         {user.firstName} {user.lastName}
                       </td>
                       <td className="px-6 py-4 text-sm text-slate-500 dark:text-slate-400">{user.email}</td>
+                      <td className="px-6 py-4"><RoleBadge code={user.roleCode} name={user.roleName} /></td>
                       <td className="px-6 py-4 text-sm text-slate-500 dark:text-slate-400">{formatDate(user.lastLoginDate)}</td>
                       <td className="px-6 py-4"><MfaBadge hasMfa={user.hasMfa} /></td>
                       <td className="px-6 py-4"><StatusBadge isActive={user.isActive} isLocked={user.isLocked} /></td>

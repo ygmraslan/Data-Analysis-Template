@@ -11,6 +11,8 @@ import SaveSegmentModal from '../../components/customSegment/SaveSegmentModal'
 import ConfirmModal from '../../components/ui/ConfirmModal'
 import { HiFolder } from 'react-icons/hi'
 import { useNavigate } from 'react-router-dom'
+import useDetailFilterStore from '../../store/detailFilterStore'
+import OptionalProductToggle from '../../components/filters/OptionalProductToggle'
 const INITIAL_FILTERS = {
   brands: [],
   insuredAges: [],
@@ -31,6 +33,10 @@ export default function CustomSegment() {
   const currentYear = new Date().getFullYear()
   const currentMonth = new Date().getMonth() + 1
   const [productGroup, setProductGroup] = useState('KASKO')
+
+  // OPTIONAL kapsamı panel geneli bir ayar; diğer sayfalarla aynı store'dan okunur.
+  const includeOptionalProduct    = useDetailFilterStore(s => s.filter.includeOptionalProduct)
+  const setIncludeOptionalProduct = useDetailFilterStore(s => s.setIncludeOptionalProduct)
   const [mode, setMode] = useState('single') // 'single' veya 'compare'
   const [options, setOptions] = useState(null)
   const [optionsLoading, setOptionsLoading] = useState(true)
@@ -54,11 +60,11 @@ export default function CustomSegment() {
   const [pageError, setPageError] = useState(null)
   useEffect(() => {
     setOptionsLoading(true)
-    getOptions(productGroup)
+    getOptions(productGroup, includeOptionalProduct)
       .then(res => setOptions(res.data))
       .catch(err => console.error('Options error:', err))
       .finally(() => setOptionsLoading(false))
-  }, [productGroup])
+  }, [productGroup, includeOptionalProduct])
 
   useEffect(() => {
     setInitialLoading(true)
@@ -103,7 +109,7 @@ export default function CustomSegment() {
     setAiComments(INITIAL_AI_COMMENTS)
     setCompareAiComments(INITIAL_AI_COMMENTS)
     setPageError(null)
-  }, [productGroup])
+  }, [productGroup, includeOptionalProduct])
   useEffect(() => {
     setFilters(INITIAL_FILTERS)
     setFiltersB(INITIAL_FILTERS)
@@ -228,7 +234,8 @@ export default function CustomSegment() {
         const baseRequest = {
           productGroup,
           weekStart: selectedWeek.startDate,
-          weekEnd: selectedWeek.endDate
+          weekEnd: selectedWeek.endDate,
+          includeOptionalProduct
         }
         const [resA, resB] = await Promise.all([
           calculateDrift({ ...baseRequest, filters }),
@@ -262,6 +269,7 @@ export default function CustomSegment() {
         productGroup,
         weekStart: selectedWeek.startDate,
         weekEnd: selectedWeek.endDate,
+        includeOptionalProduct,
         filters
       }
       const res = await calculateDrift(payload)
@@ -278,7 +286,7 @@ export default function CustomSegment() {
     } finally {
       setCalculating(false)
     }
-  }, [mode, selectedWeek, filters, filtersB, productGroup, fetchAiComment, fetchCompareAiComment])
+  }, [mode, selectedWeek, filters, filtersB, productGroup, includeOptionalProduct, fetchAiComment, fetchCompareAiComment])
 
   const [saveError, setSaveError] = useState(null)
 
@@ -443,6 +451,12 @@ export default function CustomSegment() {
         action={
           <div className="flex items-center gap-3">
             {productGroupTabs}
+
+            <OptionalProductToggle
+              productGroup={productGroup}
+              value={includeOptionalProduct}
+              onChange={setIncludeOptionalProduct}
+            />
             
             {hasPermission('CustomSegment.View') && (
               <button

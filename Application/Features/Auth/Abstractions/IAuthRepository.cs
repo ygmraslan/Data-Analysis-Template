@@ -23,6 +23,7 @@ public interface IAuthRepository
     Task AddMfaSessionTokenAsync(MfaSessionToken token, CancellationToken ct = default);
     Task<MfaSessionToken?> FindActiveMfaSessionTokenAsync(string tokenHash, CancellationToken ct = default);
     Task<bool> MarkMfaSessionTokenAsUsedAsync(int id, CancellationToken ct = default);
+    Task<int> IncrementMfaSessionFailedAttemptsAsync(int id, CancellationToken ct = default);
 
     // RefreshToken
     Task AddRefreshTokenAsync(RefreshToken token, CancellationToken ct = default);

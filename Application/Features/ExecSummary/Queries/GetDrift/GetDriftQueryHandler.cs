@@ -24,6 +24,7 @@ public class GetDriftQueryHandler : IRequestHandler<GetDriftQuery, GetDriftQuery
             request.ProductGroup,
             startDate,
             endDate,
+            request.IncludeOptionalProduct,
             cancellationToken);
 
         if (weeklyData.Count == 0)

@@ -8,6 +8,8 @@ using DataAnalysis.Application.Features.Region.Queries.GetRegionTrend;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using DataAnalysis.Application.Common.Export;
+using DataAnalysis.Application.Common;
 
 namespace DataAnalysis.API.Controllers;
 
@@ -74,12 +76,12 @@ public class RegionController : BaseController
         [FromQuery] ProductGroup productGroup = ProductGroup.KASKO,
         [FromQuery] DetailFilterQuery? filter = null)
     {
-        var domainFilter = (filter ?? new()).ToDomain();
-        var summary      = FilterSummary.Build(domainFilter, productGroup);
+        var (domainFilter, summary) = ResolveFilter(filter, productGroup);
 
         var data  = await _mediator.Send(new GetRegionHeatmapQuery { ProductGroup = productGroup, Filter = domainFilter });
         var bytes = _excelExportService.BuildRegionHeatmapExport(data, productGroup.ToString(), summary);
-        var fileName = $"NetPrim_Bolge_{productGroup}_{DateTime.Today:yyyyMMdd}.xlsx";
+        var (donemBas, donemSon) = WeekBoundaries.FromToday().HeatmapRange;
+        var fileName = ExportFileName.Build("BolgeHeatmap", productGroup, domainFilter, donemBas, donemSon, "xlsx");
         return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
     }
 
@@ -89,15 +91,15 @@ public class RegionController : BaseController
         [FromQuery] ProductGroup productGroup = ProductGroup.KASKO,
         [FromQuery] DetailFilterQuery? filter = null)
     {
-        var domainFilter = (filter ?? new()).ToDomain();
-        var summary      = FilterSummary.Build(domainFilter, productGroup);
+        var (domainFilter, summary) = ResolveFilter(filter, productGroup);
 
         var kpi     = await _mediator.Send(new GetRegionKpiQuery    { ProductGroup = productGroup, Filter = domainFilter });
         var trend   = await _mediator.Send(new GetRegionTrendQuery   { ProductGroup = productGroup, Filter = domainFilter });
         var heatmap = await _mediator.Send(new GetRegionHeatmapQuery { ProductGroup = productGroup, Filter = domainFilter });
 
         var bytes    = _pdfExportService.BuildRegionReport(kpi, trend, heatmap, productGroup.ToString(), summary);
-        var fileName = $"BolgeRaporu_{productGroup}_{DateTime.Today:yyyyMMdd}.pdf";
+        var (donemBas, donemSon) = WeekBoundaries.FromToday().LastWeekRange;
+        var fileName = ExportFileName.Build("BolgeRaporu", productGroup, domainFilter, donemBas, donemSon, "pdf");
         return File(bytes, "application/pdf", fileName);
     }
 }

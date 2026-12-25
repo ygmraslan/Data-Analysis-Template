@@ -1,17 +1,19 @@
 import { useState, useEffect } from 'react'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
 import * as vehicleApi from '../../api/vehicleApi'
-import { SkeletonBlock } from '../ui/Skeleton'
+import { SkeletonBlock, SkeletonCard } from '../ui/Skeleton'
+import Card from '../ui/Card'
+import ChartTooltip, { TooltipValue } from '../ui/ChartTooltip'
 
 const COLORS = ['#0f3460','#10b981','#3b82f6','#f59e0b','#8b5cf6','#94a3b8']
 
 const Skeleton = () => (
   <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
     {[1,2].map(i => (
-      <div key={i} className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+      <SkeletonCard key={i}>
         <SkeletonBlock width="w-40" height="h-4" className="mb-4" />
         <SkeletonBlock width="w-full" height="h-48" rounded="rounded-full" />
-      </div>
+      </SkeletonCard>
     ))}
   </div>
 )
@@ -20,11 +22,11 @@ const CustomTooltip = ({ active, payload, valueFormatter }) => {
   if (!active || !payload?.length) return null
   const item = payload[0]
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 shadow-lg">
+    <ChartTooltip>
       <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">{item.name}</p>
-      <p className="text-sm font-bold text-slate-900 dark:text-white">{valueFormatter(item.value)}</p>
+      <TooltipValue>{valueFormatter(item.value)}</TooltipValue>
       <p className="text-xs text-slate-400 mt-0.5">%{item.payload.ratio}</p>
-    </div>
+    </ChartTooltip>
   )
 }
 
@@ -48,7 +50,7 @@ function PieSection({ title, data, labelKey, dataKey, valueFormatter }) {
   ]
 
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+    <Card>
       <p className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-4">{title}</p>
       <div className="flex items-center gap-6">
         <div className="flex-shrink-0" style={{ width: 160, height: 160 }}>
@@ -79,7 +81,7 @@ function PieSection({ title, data, labelKey, dataKey, valueFormatter }) {
           ))}
         </div>
       </div>
-    </div>
+    </Card>
   )
 }
 

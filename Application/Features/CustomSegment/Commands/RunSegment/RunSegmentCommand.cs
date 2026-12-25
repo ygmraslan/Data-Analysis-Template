@@ -8,4 +8,5 @@ public class RunSegmentCommand : IRequest<RunSegmentResponse>
     public DateTime WeekStart { get; set; }
     public DateTime WeekEnd { get; set; }
     public int? UserId { get; set; }
+    public bool IncludeOptionalProduct { get; set; }
 }

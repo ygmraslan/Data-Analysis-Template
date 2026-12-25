@@ -25,7 +25,7 @@ public class CachedCompanyRepository : ICompanyRepository
         if (!filter.IsEmpty)
             return _inner.GetKpiAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(CompanySnapshotKeys.Kpi(productGroup),
+        return _reader.GetOrLiveAsync(CompanySnapshotKeys.Kpi(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetKpiAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -34,7 +34,7 @@ public class CachedCompanyRepository : ICompanyRepository
         if (!filter.IsEmpty)
             return _inner.GetListAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(CompanySnapshotKeys.List(productGroup),
+        return _reader.GetOrLiveAsync(CompanySnapshotKeys.List(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetListAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -43,7 +43,7 @@ public class CachedCompanyRepository : ICompanyRepository
         if (!filter.IsEmpty)
             return _inner.GetRenewalAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(CompanySnapshotKeys.Renewal(productGroup),
+        return _reader.GetOrLiveAsync(CompanySnapshotKeys.Renewal(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetRenewalAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -52,7 +52,7 @@ public class CachedCompanyRepository : ICompanyRepository
         if (!filter.IsEmpty)
             return _inner.GetHeatmapAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(CompanySnapshotKeys.Heatmap(productGroup),
+        return _reader.GetOrLiveAsync(CompanySnapshotKeys.Heatmap(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetHeatmapAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -62,7 +62,7 @@ public class CachedCompanyRepository : ICompanyRepository
         if (!filter.IsEmpty)
             return _inner.GetTrendAsync(productGroup, company, filter, cancellationToken);
 
-        return _lazyCache.GetOrAddAsync(CompanySnapshotKeys.Trend(productGroup, company),
+        return _lazyCache.GetOrAddAsync(CompanySnapshotKeys.Trend(productGroup, company) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetTrendAsync(productGroup, company, filter, c), cancellationToken);
     }
 
@@ -71,7 +71,7 @@ public class CachedCompanyRepository : ICompanyRepository
         if (!filter.IsEmpty)
             return _inner.GetTopBrandsAsync(productGroup, company, filter, cancellationToken);
 
-        return _lazyCache.GetOrAddAsync(CompanySnapshotKeys.TopBrands(productGroup, company),
+        return _lazyCache.GetOrAddAsync(CompanySnapshotKeys.TopBrands(productGroup, company) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetTopBrandsAsync(productGroup, company, filter, c), cancellationToken);
     }
 
@@ -80,7 +80,7 @@ public class CachedCompanyRepository : ICompanyRepository
         if (!filter.IsEmpty)
             return _inner.GetProfileAsync(productGroup, company, filter, cancellationToken);
 
-        return _lazyCache.GetOrAddAsync(CompanySnapshotKeys.Profile(productGroup, company),
+        return _lazyCache.GetOrAddAsync(CompanySnapshotKeys.Profile(productGroup, company) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetProfileAsync(productGroup, company, filter, c), cancellationToken);
     }
 
@@ -89,14 +89,7 @@ public class CachedCompanyRepository : ICompanyRepository
         if (!filter.IsEmpty)
             return _inner.GetStepDistributionAsync(productGroup, renewalType, filter, cancellationToken);
 
-        return _lazyCache.GetOrAddAsync(CompanySnapshotKeys.StepDistribution(productGroup, renewalType),
+        return _lazyCache.GetOrAddAsync(CompanySnapshotKeys.StepDistribution(productGroup, renewalType) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetStepDistributionAsync(productGroup, renewalType, filter, c), cancellationToken);
-    }
-
-    private async Task<T> GetOrLiveAsync<T>(string key, Func<CancellationToken, Task<T>> live, CancellationToken cancellationToken)
-        where T : class
-    {
-        var cached = await _reader.GetAsync<T>(key, cancellationToken);
-        return cached ?? await live(cancellationToken);
     }
 }

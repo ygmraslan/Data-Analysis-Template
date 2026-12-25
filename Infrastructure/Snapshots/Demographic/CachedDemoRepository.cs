@@ -22,7 +22,7 @@ public class CachedDemoRepository : IDemoRepository
         if (!filter.IsEmpty)
             return _inner.GetKpiAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(DemographicSnapshotKeys.Kpi(productGroup),
+        return _reader.GetOrLiveAsync(DemographicSnapshotKeys.Kpi(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetKpiAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -31,7 +31,7 @@ public class CachedDemoRepository : IDemoRepository
         if (!filter.IsEmpty)
             return _inner.GetInsuredTypeAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(DemographicSnapshotKeys.InsuredType(productGroup),
+        return _reader.GetOrLiveAsync(DemographicSnapshotKeys.InsuredType(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetInsuredTypeAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -40,7 +40,7 @@ public class CachedDemoRepository : IDemoRepository
         if (!filter.IsEmpty)
             return _inner.GetGenderAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(DemographicSnapshotKeys.Gender(productGroup),
+        return _reader.GetOrLiveAsync(DemographicSnapshotKeys.Gender(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetGenderAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -49,7 +49,7 @@ public class CachedDemoRepository : IDemoRepository
         if (!filter.IsEmpty)
             return _inner.GetAgeGroupAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(DemographicSnapshotKeys.AgeGroup(productGroup),
+        return _reader.GetOrLiveAsync(DemographicSnapshotKeys.AgeGroup(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetAgeGroupAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -58,14 +58,7 @@ public class CachedDemoRepository : IDemoRepository
         if (!filter.IsEmpty)
             return _inner.GetInsuredCityAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(DemographicSnapshotKeys.InsuredCity(productGroup),
+        return _reader.GetOrLiveAsync(DemographicSnapshotKeys.InsuredCity(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetInsuredCityAsync(productGroup, filter, c), cancellationToken);
-    }
-
-    private async Task<T> GetOrLiveAsync<T>(string key, Func<CancellationToken, Task<T>> live, CancellationToken cancellationToken)
-        where T : class
-    {
-        var cached = await _reader.GetAsync<T>(key, cancellationToken);
-        return cached ?? await live(cancellationToken);
     }
 }

@@ -18,6 +18,7 @@ public class GetYoungDriverQueryHandler : IRequestHandler<GetYoungDriverQuery, G
             request.ProductGroup,
             request.StartDate,
             request.EndDate,
+            request.IncludeOptionalProduct,
             cancellationToken);
 
         return new GetYoungDriverQueryResponse { Brands = brands };

@@ -1,42 +1,46 @@
-using DataAnalysis.Application.Features.AuthLogs.Queries.GetAuthLogs;
-using MediatR;
+using DataAnalysis.API.Filters;
+using DataAnalysis.Application.Common.Export;
+using DataAnalysis.Application.Features.AuthLogs;
+using DataAnalysis.Domain.Entities.Logging;
+using DataAnalysis.Infrastructure.Excel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DataAnalysis.API.Controllers;
 
+/// <summary>Denetim Kayıtları › Giriş Hareketleri.</summary>
 [Authorize]
 [Route("api/auth-logs")]
 public class AuthLogsController : BaseController
 {
-    private readonly IMediator _mediator;
+    private readonly IAuthLogReader _reader;
 
-    public AuthLogsController(IMediator mediator)
-    {
-        _mediator = mediator;
-    }
+    public AuthLogsController(IAuthLogReader reader) => _reader = reader;
 
     [HttpGet]
     [Authorize(Policy = "AuthLogs.View")]
-    public async Task<IActionResult> GetAuthLogs(
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 20,
-        [FromQuery] string? email = null,
-        [FromQuery] bool? success = null,
-        [FromQuery] DateTime? startDate = null,
-        [FromQuery] DateTime? endDate = null,
-        CancellationToken cancellationToken = default)
-    {
-        var result = await _mediator.Send(new GetAuthLogsQuery
-        {
-            Page      = page,
-            PageSize  = pageSize,
-            Email     = email,
-            Success   = success,
-            StartDate = startDate,
-            EndDate   = endDate
-        }, cancellationToken);
+    public async Task<IActionResult> GetPage([FromQuery] AuthLogFilter filter, CancellationToken cancellationToken) =>
+        HandleResult(await _reader.GetPageAsync(filter, cancellationToken));
 
-        return HandleResult(result);
+    [HttpGet("export")]
+    [Authorize(Policy = "AuthLogs.View")]
+    [Audit(AuditCategory.Download, "Giriş hareketlerini Excel olarak indirdi")]
+    public async Task<IActionResult> Export([FromQuery] AuthLogFilter filter, CancellationToken cancellationToken)
+    {
+        var (rows, total) = await _reader.GetExportAsync(filter, cancellationToken);
+        var filters = LogExcelExport.FilterText(filter,
+            filter.Card switch
+            {
+                AuthLogCard.Session => "Tür: Giriş ve çıkış",
+                AuthLogCard.Failed => "Tür: Başarısız deneme",
+                AuthLogCard.Lockout => "Tür: Kilitlenen hesap",
+                AuthLogCard.Password => "Tür: Şifre işlemleri",
+                _ => null,
+            },
+            filter.Result is { } r ? $"Sonuç: {LogExcelExport.ResultLabel(r)}" : null);
+        Audit.Export(filters, rows.Count);
+
+        return File(LogExcelExport.Auth(rows, total, filters), LogExport.ContentType,
+            ExportFileName.ForDataDate("GirisHareketleri", LogExport.Today, "xlsx"));
     }
 }

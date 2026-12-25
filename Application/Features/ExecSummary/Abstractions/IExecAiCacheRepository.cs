@@ -9,6 +9,7 @@ public interface IExecAiCacheRepository
         DateTime weekEnd, 
         string productType,
         string modelType,
+        bool includeOptionalProduct,
         CancellationToken cancellationToken = default);
     
     Task<ExecAiCacheDto> SaveAsync(
@@ -16,6 +17,7 @@ public interface IExecAiCacheRepository
         DateTime weekEnd,
         string productType,
         string modelType,
+        bool includeOptionalProduct,
         string summaryJson,
         int? userId,
         CancellationToken cancellationToken = default);

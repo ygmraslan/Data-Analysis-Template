@@ -1,5 +1,6 @@
 import SingleDriftFilters from './SingleDriftFilters'
 import CompareDriftFilters from './CompareDriftFilters'
+import Card from '../ui/Card'
 
 export default function CustomSegmentFilters({
   options,
@@ -22,7 +23,7 @@ export default function CustomSegmentFilters({
   calculating
 }) {
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+    <Card className="overflow-visible">
       {/* Mod Seçimi - Sol üst */}
       <div className="flex items-center gap-1 mb-4 bg-slate-100 dark:bg-white/8 rounded-lg p-1 w-fit">
         <button
@@ -85,6 +86,6 @@ export default function CustomSegmentFilters({
           calculating={calculating}
         />
       )}
-    </div>
+    </Card>
   )
 }

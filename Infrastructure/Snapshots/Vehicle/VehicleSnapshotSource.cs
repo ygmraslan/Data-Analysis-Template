@@ -17,28 +17,32 @@ public class VehicleSnapshotSource : ISnapshotSource
     public async Task BuildAsync(ISnapshotWriter writer, CancellationToken cancellationToken = default)
     {
         foreach (ProductGroup pg in Enum.GetValues<ProductGroup>())
+        foreach (var include in SnapshotVariant.ModesFor(pg))
         {
-            await writer.WriteAsync(VehicleSnapshotKeys.Kpi(pg),
-                await _repository.GetKpiAsync(pg, new DetailFilter(), cancellationToken), cancellationToken);
+            var filter = new DetailFilter { IncludeOptionalProduct = include };
+            var sfx    = SnapshotVariant.Suffix(pg, include);
+
+            await writer.WriteAsync(VehicleSnapshotKeys.Kpi(pg) + sfx,
+                await _repository.GetKpiAsync(pg, filter, cancellationToken), cancellationToken);
 
             foreach (var grouped in new[] { false, true })
-                await writer.WriteAsync(VehicleSnapshotKeys.Age(pg, grouped),
-                    await _repository.GetAgeAsync(pg, grouped, new DetailFilter(), cancellationToken), cancellationToken);
+                await writer.WriteAsync(VehicleSnapshotKeys.Age(pg, grouped) + sfx,
+                    await _repository.GetAgeAsync(pg, grouped, filter, cancellationToken), cancellationToken);
 
-            await writer.WriteAsync(VehicleSnapshotKeys.Price(pg),
-                await _repository.GetPriceAsync(pg, new DetailFilter(), cancellationToken), cancellationToken);
+            await writer.WriteAsync(VehicleSnapshotKeys.Price(pg) + sfx,
+                await _repository.GetPriceAsync(pg, filter, cancellationToken), cancellationToken);
 
-            await writer.WriteAsync(VehicleSnapshotKeys.Body(pg),
-                await _repository.GetBodyAsync(pg, new DetailFilter(), cancellationToken), cancellationToken);
+            await writer.WriteAsync(VehicleSnapshotKeys.Body(pg) + sfx,
+                await _repository.GetBodyAsync(pg, filter, cancellationToken), cancellationToken);
 
-            await writer.WriteAsync(VehicleSnapshotKeys.Segment(pg),
-                await _repository.GetSegmentAsync(pg, new DetailFilter(), cancellationToken), cancellationToken);
+            await writer.WriteAsync(VehicleSnapshotKeys.Segment(pg) + sfx,
+                await _repository.GetSegmentAsync(pg, filter, cancellationToken), cancellationToken);
 
-            await writer.WriteAsync(VehicleSnapshotKeys.AgeHeatmap(pg),
-                await _repository.GetAgeHeatmapAsync(pg, new DetailFilter(), cancellationToken), cancellationToken);
+            await writer.WriteAsync(VehicleSnapshotKeys.AgeHeatmap(pg) + sfx,
+                await _repository.GetAgeHeatmapAsync(pg, filter, cancellationToken), cancellationToken);
 
-            await writer.WriteAsync(VehicleSnapshotKeys.PriceHeatmap(pg),
-                await _repository.GetPriceHeatmapAsync(pg, new DetailFilter(), cancellationToken), cancellationToken);
+            await writer.WriteAsync(VehicleSnapshotKeys.PriceHeatmap(pg) + sfx,
+                await _repository.GetPriceHeatmapAsync(pg, filter, cancellationToken), cancellationToken);
         }
     }
 }

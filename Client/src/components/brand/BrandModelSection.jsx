@@ -1,16 +1,17 @@
 import { useState, useEffect } from 'react'
 import * as brandApi from '../../api/brandApi'
-import { SkeletonBlock } from '../ui/Skeleton'
+import { SkeletonBlock, SkeletonCard } from '../ui/Skeleton'
+import Card from '../ui/Card'
 
 const ModelSkeleton = () => (
-  <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+  <SkeletonCard>
     <SkeletonBlock width="w-48" height="h-4" className="mb-4" />
     <div className="space-y-2">
       {[1,2,3,4,5,6,7].map(i => (
         <SkeletonBlock key={i} width="w-full" height="h-9" rounded="rounded-lg" />
       ))}
     </div>
-  </div>
+  </SkeletonCard>
 )
 
 export default function BrandModelSection({ productGroup, brand, filter }) {
@@ -33,7 +34,7 @@ export default function BrandModelSection({ productGroup, brand, filter }) {
   if (!data.length) return null
 
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+    <Card>
       <p className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-4">
         Model Dağılımı — {brand}
       </p>
@@ -74,6 +75,6 @@ export default function BrandModelSection({ productGroup, brand, filter }) {
           </tbody>
         </table>
       </div>
-    </div>
+    </Card>
   )
 }

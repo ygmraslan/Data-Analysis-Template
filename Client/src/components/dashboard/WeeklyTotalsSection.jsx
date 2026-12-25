@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import * as dashboardApi from '../../api/dashboardApi'
 import { SkeletonBlock, SkeletonCard, SkeletonChart } from '../ui/Skeleton'
+import Card from '../ui/Card'
+import ChartTooltip from '../ui/ChartTooltip'
 import {
   ResponsiveContainer, LineChart, Line, XAxis, YAxis,
   CartesianGrid, Tooltip
@@ -37,12 +39,12 @@ function CustomTooltip({ active, payload, label, metric }) {
   if (!active || !payload?.length) return null
   const v = payload[0].value
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 shadow-lg text-xs">
+    <ChartTooltip className="text-xs">
       <p className="text-slate-500 dark:text-slate-400 mb-1">{label}</p>
       <p className="font-semibold text-slate-900 dark:text-white">
         {metric === 'premium' ? fmtPremium(v) : fmtPolicy(v)}
       </p>
-    </div>
+    </ChartTooltip>
   )
 }
 
@@ -71,7 +73,7 @@ export default function WeeklyTotalsSection({ productGroup, filter }) {
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
 
       {/* Grafik */}
-      <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5 lg:col-span-2">
+      <Card className="lg:col-span-2">
         <div className="flex items-center justify-between mb-4">
           <p className="text-sm font-semibold text-slate-800 dark:text-white">
             8 Haftalık Toplam Üretim
@@ -114,10 +116,10 @@ export default function WeeklyTotalsSection({ productGroup, filter }) {
             />
           </LineChart>
         </ResponsiveContainer>
-      </div>
+      </Card>
 
       {/* Tablo */}
-      <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+      <Card>
         <p className="text-sm font-semibold text-slate-800 dark:text-white mb-4">Haftalık Döküm</p>
         <div>
           <div className="grid grid-cols-4 gap-2 mb-2">
@@ -142,7 +144,7 @@ export default function WeeklyTotalsSection({ productGroup, filter }) {
             )
           })}
         </div>
-      </div>
+      </Card>
 
     </div>
   )

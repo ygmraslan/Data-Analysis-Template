@@ -1,8 +1,9 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect} from 'react'
 import * as vehicleApi from '../../api/vehicleApi'
 import { exportVehicleAgeHeatmap, exportVehiclePriceHeatmap } from '../../api/exportApi'
 import { useExport } from '../../hooks/useExport'
 import HeatmapTable from '../ui/HeatmapTable'
+import Card from '../ui/Card'
 import { SkeletonBlock, SkeletonCard, SkeletonRow } from '../ui/Skeleton'
 
 const HeatmapSkeleton = () => (
@@ -34,19 +35,12 @@ function HeatmapTab({ productGroup, type, filter }) {
   const [loading, setLoading] = useState(true)
   const [error,   setError]   = useState('')
 
-  const fileName = useMemo(() => {
-    if (!data.length) return `AracHeatmap_${type}_${productGroup}.xlsx`
-    const first = data[0]?.week ?? ''
-    const last  = data[data.length - 1]?.week ?? ''
-    return `AracHeatmap_${type}_${productGroup}_${first}-${last}.xlsx`
-  }, [data, type, productGroup])
 
   const exportFn  = type === 'age' ? exportVehicleAgeHeatmap : exportVehiclePriceHeatmap
   const rowLabel  = type === 'age' ? 'Yaş Grubu' : 'Araç Bedeli'
 
   const { trigger: handleExport, loading: exportLoading } = useExport(
-    () => exportFn(productGroup,filter),
-    fileName
+    () => exportFn(productGroup,filter)
   )
 
   useEffect(() => {
@@ -57,7 +51,7 @@ function HeatmapTab({ productGroup, type, filter }) {
       .then(r => setData(r.data))
       .catch(() => setError('Heatmap verisi yüklenemedi.'))
       .finally(() => setLoading(false))
- }, [productGroup, type, filter])
+  }, [productGroup, type, filter])
 
   if (loading) return <HeatmapSkeleton />
   if (error)   return <div className="flex items-center justify-center py-10 text-sm text-red-400">{error}</div>
@@ -65,14 +59,14 @@ function HeatmapTab({ productGroup, type, filter }) {
   const mapped = data.map(d => ({ brand: d.label, week: d.week, avgNetPremium: d.avgNetPremium, policyRatio: d.policyRatio }))
 
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+    <Card>
       <HeatmapTable
         data={mapped}
         onExport={handleExport}
         exportLoading={exportLoading}
         rowLabel={rowLabel}
       />
-    </div>
+    </Card>
   )
 }
 

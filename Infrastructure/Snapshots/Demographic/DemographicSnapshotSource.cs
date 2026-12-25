@@ -17,21 +17,25 @@ public class DemographicSnapshotSource : ISnapshotSource
     public async Task BuildAsync(ISnapshotWriter writer, CancellationToken cancellationToken = default)
     {
         foreach (ProductGroup pg in Enum.GetValues<ProductGroup>())
+        foreach (var include in SnapshotVariant.ModesFor(pg))
         {
-            await writer.WriteAsync(DemographicSnapshotKeys.Kpi(pg),
-                await _repository.GetKpiAsync(pg, new DetailFilter(), cancellationToken), cancellationToken);
+            var filter = new DetailFilter { IncludeOptionalProduct = include };
+            var sfx    = SnapshotVariant.Suffix(pg, include);
 
-            await writer.WriteAsync(DemographicSnapshotKeys.InsuredType(pg),
-                await _repository.GetInsuredTypeAsync(pg, new DetailFilter(), cancellationToken), cancellationToken);
+            await writer.WriteAsync(DemographicSnapshotKeys.Kpi(pg) + sfx,
+                await _repository.GetKpiAsync(pg, filter, cancellationToken), cancellationToken);
 
-            await writer.WriteAsync(DemographicSnapshotKeys.Gender(pg),
-                await _repository.GetGenderAsync(pg, new DetailFilter(), cancellationToken), cancellationToken);
+            await writer.WriteAsync(DemographicSnapshotKeys.InsuredType(pg) + sfx,
+                await _repository.GetInsuredTypeAsync(pg, filter, cancellationToken), cancellationToken);
 
-            await writer.WriteAsync(DemographicSnapshotKeys.AgeGroup(pg),
-                await _repository.GetAgeGroupAsync(pg, new DetailFilter(), cancellationToken), cancellationToken);
+            await writer.WriteAsync(DemographicSnapshotKeys.Gender(pg) + sfx,
+                await _repository.GetGenderAsync(pg, filter, cancellationToken), cancellationToken);
 
-            await writer.WriteAsync(DemographicSnapshotKeys.InsuredCity(pg),
-                await _repository.GetInsuredCityAsync(pg, new DetailFilter(), cancellationToken), cancellationToken);
+            await writer.WriteAsync(DemographicSnapshotKeys.AgeGroup(pg) + sfx,
+                await _repository.GetAgeGroupAsync(pg, filter, cancellationToken), cancellationToken);
+
+            await writer.WriteAsync(DemographicSnapshotKeys.InsuredCity(pg) + sfx,
+                await _repository.GetInsuredCityAsync(pg, filter, cancellationToken), cancellationToken);
         }
     }
 }

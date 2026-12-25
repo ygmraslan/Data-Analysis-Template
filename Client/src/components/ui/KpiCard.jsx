@@ -1,12 +1,6 @@
+import Card from './Card'
 import StatBadge from './StatBadge'
-
-const ICON_COLORS = {
-  emerald: { bg: 'bg-emerald-500/10 dark:bg-emerald-500/15', text: 'text-emerald-500' },
-  blue:    { bg: 'bg-blue-500/10 dark:bg-blue-500/15',       text: 'text-blue-500'    },
-  amber:   { bg: 'bg-amber-500/10 dark:bg-amber-500/15',     text: 'text-amber-500'   },
-  red:     { bg: 'bg-red-500/10 dark:bg-red-500/15',         text: 'text-red-500'     },
-  purple:  { bg: 'bg-purple-500/10 dark:bg-purple-500/15',   text: 'text-purple-500'  },
-}
+import { getIconColor } from './iconColors'
 
 const DefaultIcon = (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -47,18 +41,15 @@ export default function KpiCard({
   icon,
   prevValue,
   prevWeekRange,
+  children,
 }) {
-  const colors = ICON_COLORS[highlight ? 'red' : iconColor] || ICON_COLORS.emerald
+  const colors = getIconColor(highlight ? 'red' : iconColor)
 
   return (
-    <div className={`relative bg-white dark:bg-[#0d1f3c] rounded-xl p-5 border overflow-hidden group transition-all hover:-translate-y-0.5 hover:shadow-lg ${
-      highlight
-        ? 'border-red-200 dark:border-red-500/20'
-        : 'border-slate-200 dark:border-white/7'
-    }`}>
-      {/* Hover çizgisi */}
-      <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-emerald-500 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-
+    <Card
+      hover
+      className={highlight ? 'border-red-200 dark:border-red-500/20' : ''}
+    >
       <div className="flex items-start justify-between mb-3">
         <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">{label}</p>
         <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${colors.bg} ${colors.text}`}>
@@ -70,11 +61,13 @@ export default function KpiCard({
         <p className="text-xs text-slate-400 dark:text-slate-500 mb-2">{weekRange}</p>
       )}
 
-      <p className={`text-3xl font-bold ${
-        highlight ? 'text-red-500' : 'text-slate-900 dark:text-white'
-      }`}>
-        {value}
-      </p>
+      {children ?? (
+        <p className={`text-3xl font-bold ${
+          highlight ? 'text-red-500' : 'text-slate-900 dark:text-white'
+        }`}>
+          {value}
+        </p>
+      )}
 
       {change !== undefined && change !== null && (
         <div className="mt-2">
@@ -95,6 +88,6 @@ export default function KpiCard({
           <p className="text-sm font-semibold text-slate-600 dark:text-slate-300 mt-0.5">{prevValue}</p>
         </div>
       )}
-    </div>
+    </Card>
   )
 }

@@ -1,8 +1,9 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect} from 'react'
 import * as brandApi from '../../api/brandApi'
 import { exportBrandHeatmap } from '../../api/exportApi'
 import { useExport } from '../../hooks/useExport'
 import HeatmapTable from '../ui/HeatmapTable'
+import Card from '../ui/Card'
 import { SkeletonBlock, SkeletonCard, SkeletonRow } from '../ui/Skeleton'
 
 const BrandHeatmapSkeleton = () => (
@@ -38,16 +39,9 @@ export default function BrandHeatmapSection({ productGroup, filter }) {
   const [loading, setLoading] = useState(true)
   const [error,   setError]   = useState('')
 
-  const fileName = useMemo(() => {
-    if (!data.length) return `NetPrim_Marka_Heatmap_${productGroup}.xlsx`
-    const first = data[0].week
-    const last  = data[data.length - 1].week
-    return `NetPrim_Marka_Heatmap_${productGroup}_${first}-${last}.xlsx`
-  }, [data, productGroup])
 
   const { trigger: handleExport, loading: exportLoading } = useExport(
-    () => exportBrandHeatmap(productGroup,filter),
-    fileName
+    () => exportBrandHeatmap(productGroup,filter)
   )
 
   useEffect(() => {
@@ -65,8 +59,8 @@ export default function BrandHeatmapSection({ productGroup, filter }) {
   const mapped = data.map(d => ({ brand: d.brand, week: d.week, avgNetPremium: d.avgNetPremium, policyRatio: d.policyRatio }))
 
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+    <Card>
       <HeatmapTable data={mapped} onExport={handleExport} exportLoading={exportLoading} />
-    </div>
+    </Card>
   )
 }

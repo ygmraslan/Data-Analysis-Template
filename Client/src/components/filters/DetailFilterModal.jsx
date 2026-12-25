@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { HiFilter } from 'react-icons/hi'
 import { Dropdown } from '../customSegment/Dropdown'
 import { getFilterOptions } from '../../api/filtersApi'
-import { EMPTY_FILTER } from '../../utils/detailFilter'
+import { EMPTY_FILTER, OPTIONAL_PRODUCT_CODE } from '../../utils/detailFilter'
 
 const ALL = ['insuredType', 'product', 'businessSource', 'vehicleType']
 
@@ -21,15 +21,27 @@ export default function DetailFilterModal({ productGroup, value, onChange, enabl
   const [draft, setDraft]     = useState(value || EMPTY_FILTER)
   const [options, setOptions] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [optionsError, setOptionsError] = useState(null)
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     let alive = true
     getFilterOptions()
-      .then(r => { if (alive) setOptions(r.data) })
-      .catch(() => { if (alive) setOptions(null) })
+      .then(r => { if (alive) { setOptions(r.data); setOptionsError(null) } })
+      .catch(err => {
+        if (!alive) return
+        // Sessizce yutulursa ekranda sadece boş liste kalır, sebebi görünmez.
+        console.error('Filtre seçenekleri yüklenemedi:', err)
+        setOptions(null)
+        setOptionsError(
+          err.response
+            ? `Sunucu ${err.response.status} döndü`
+            : (err.friendlyMessage || err.message || 'Bağlantı kurulamadı')
+        )
+      })
       .finally(() => { if (alive) setLoading(false) })
     return () => { alive = false }
-  }, [])
+  }, [reloadKey])
 
   useEffect(() => {
     if (open) { setDraft(value || EMPTY_FILTER); document.body.style.overflow = 'hidden' }
@@ -37,16 +49,20 @@ export default function DetailFilterModal({ productGroup, value, onChange, enabl
     return () => { document.body.style.overflow = '' }
   }, [open]) 
 
-   const productOptions = useMemo(() => {
+  // OPTIONAL kapsam dışıyken ürün listesinde de görünmez; aksi halde "hariç tut" ile çelişirdi.
+  const productOptions = useMemo(() => {
     const list = options?.product?.[productGroup] || []
-    return list.map(p => ({ value: p.code, label: `${p.code} — ${p.label}` }))
-  }, [options, productGroup])
+    return list
+      .filter(p => value?.includeOptionalProduct || p.code !== OPTIONAL_PRODUCT_CODE)
+      .map(p => ({ value: p.code, label: `${p.code} — ${p.label}` }))
+  }, [options, productGroup, value?.includeOptionalProduct])
 
   const set   = (key, arr) => setDraft(d => ({ ...d, [key]: arr }))
   const show  = (k) => enabled.includes(k)
   const apply = () => { onChange(draft); setOpen(false) }
 
   const clearDraft = () => setDraft(d => ({
+    ...d,
     insuredTypes:    show('insuredType')    ? [] : d.insuredTypes,
     productCodes:    show('product')        ? [] : d.productCodes,
     businessSources: show('businessSource') ? [] : d.businessSources,
@@ -96,6 +112,26 @@ export default function DetailFilterModal({ productGroup, value, onChange, enabl
                 </svg>
               </button>
             </div>
+
+            {/* Seçenekler yüklenemediyse sebebini göster */}
+            {optionsError && (
+              <div className="mx-5 mt-4 flex items-center justify-between gap-3 rounded-lg border border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/10 px-3 py-2">
+                <span className="text-xs text-amber-800 dark:text-amber-300">
+                  Filtre seçenekleri yüklenemedi ({optionsError}).
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoading(true)
+                    setOptionsError(null)
+                    setReloadKey(k => k + 1)
+                  }}
+                  className="shrink-0 text-xs font-semibold text-amber-800 dark:text-amber-300 underline underline-offset-2"
+                >
+                  Tekrar dene
+                </button>
+              </div>
+            )}
 
             {/* Body — dropdownlar */}
             <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">

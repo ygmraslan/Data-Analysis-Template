@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import * as vehicleApi from '../../api/vehicleApi'
 import { getLastWeekRange, getPrevWeekRange } from '../../utils/formatDate'
 import { SkeletonBlock, SkeletonCard, SkeletonRow } from '../ui/Skeleton'
+import KpiCard from '../ui/KpiCard'
 
 const VehicleKpiSkeleton = () => (
   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -19,28 +20,6 @@ const VehicleKpiSkeleton = () => (
     ))}
   </div>
 )
-
-const ICON_COLORS = {
-  green: { bg: 'bg-emerald-500/10 dark:bg-emerald-500/15', text: 'text-emerald-500' },
-  red:   { bg: 'bg-red-500/10 dark:bg-red-500/15',         text: 'text-red-500'     },
-  amber: { bg: 'bg-amber-500/10 dark:bg-amber-500/15',     text: 'text-amber-500'   },
-}
-
-function KpiCard({ label, iconColor = 'green', icon, children }) {
-  const colors = ICON_COLORS[iconColor]
-  return (
-    <div className="relative bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5 overflow-hidden group transition-all hover:-translate-y-0.5 hover:shadow-lg">
-      <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-emerald-500 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-      <div className="flex items-start justify-between mb-3">
-        <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">{label}</p>
-        <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${colors.bg} ${colors.text}`}>
-          {icon}
-        </div>
-      </div>
-      {children}
-    </div>
-  )
-}
 
 function ChangeKpiCard({ label, iconColor, icon, group, wow, hasValue, noValueText, noValueColor, prevGroup, prevWoW, weekRange, prevWeekRange }) {
   const noValueColors = {

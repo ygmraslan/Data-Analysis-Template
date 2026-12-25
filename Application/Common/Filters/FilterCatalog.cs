@@ -70,6 +70,21 @@ public static class FilterCatalog
             },
         };
 
+    /// <summary>
+    /// TEMPLATE: a product that is left out of the reports unless the user includes it.
+    /// Set the code and the source value to one of your own products.
+    /// </summary>
+    public const string OptionalProductCode = "OPTIONAL";
+
+    public const string OptionalProductDbValue = "YOUR_OPTIONAL_PRODUCT";
+
+    /// <summary>
+    /// Bu ayrım yalnızca KASKO grubunda anlamlıdır. Diğer gruplarda bayrak normalize edilir,
+    /// böylece cache anahtarları gereksiz yere ikiye bölünmez.
+    /// </summary>
+    public static bool NormalizeOptionalProduct(ProductGroup group, bool include) =>
+        group == ProductGroup.KASKO && include;
+
     public static bool TryGetProductDbValue(ProductGroup group, string code, out string dbValue)
     {
         dbValue = "";

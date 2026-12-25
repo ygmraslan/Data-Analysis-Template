@@ -3,6 +3,8 @@ using DataAnalysis.Persistence;
 using DataAnalysis.Application;
 using DataAnalysis.Infrastructure;
 using DataAnalysis.API.Middleware;
+using DataAnalysis.API.Services;
+using DataAnalysis.Application.Common.Interfaces;
 using DataAnalysis.Persistence.SeedData;
 using DataAnalysis.Application.Common.Settings;
 using System.Threading.RateLimiting;
@@ -15,7 +17,6 @@ var environmentSettings = builder.Configuration
 
 var isProd = environmentSettings.Prod;
 
-// Reverse proxy (nginx) arkasında mı çalışıyor?
 var isBehindProxy = builder.Configuration.GetValue<bool>("ReverseProxy:Enabled");
 
 var connectionString = isProd
@@ -27,8 +28,9 @@ builder.Services.AddOpenApi();
 builder.Services.AddPersistenceServices(connectionString!);
 builder.Services.AddApplicationServices(builder.Configuration);
 builder.Services.AddInfrastructureServices(builder.Configuration, isProd);
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 
-// Reverse proxy arkasındayken forwarded header'ları tanı
 if (isBehindProxy)
 {
     builder.Services.Configure<ForwardedHeadersOptions>(options =>
@@ -36,8 +38,14 @@ if (isBehindProxy)
         options.ForwardedHeaders =
             Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor |
             Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
-        options.KnownIPNetworks.Clear();
+
+        options.ForwardLimit = 1;
+
         options.KnownProxies.Clear();
+        options.KnownIPNetworks.Clear();
+        options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse("10.0.0.0/8"));
+        options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse("172.16.0.0/12"));
+        options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse("192.168.0.0/16"));
     });
 }
 
@@ -58,7 +66,10 @@ builder.Services.AddCors(options =>
         policy.WithOrigins("http://localhost:5173")
               .AllowAnyHeader()
               .AllowAnyMethod()
-              .AllowCredentials();
+              .AllowCredentials()
+              // Export adi yalnizca sunucuda uretilir; istemcinin onu okuyabilmesi icin
+              // bu yanit basligi acikca aciga cikarilmali — AllowAnyHeader istek basliklari icindir.
+              .WithExposedHeaders("Content-Disposition");
     });
 
     options.AddPolicy("ProductionPolicy", policy =>
@@ -66,18 +77,21 @@ builder.Services.AddCors(options =>
         policy.WithOrigins(builder.Configuration["AppSettings:DefaultUrlProd"]!)
               .AllowAnyHeader()
               .AllowAnyMethod()
-              .AllowCredentials();
+              .AllowCredentials()
+              // Export adi yalnizca sunucuda uretilir; istemcinin onu okuyabilmesi icin
+              // bu yanit basligi acikca aciga cikarilmali — AllowAnyHeader istek basliklari icindir.
+              .WithExposedHeaders("Content-Disposition");
     });
 
-    // Docker reverse proxy arkasında: nginx aynı origin'den proxy yaptığı için
-    // tarayıcı cross-origin istek görmez, ama container'lar arası iletişim için
-    // yine de izin veriyoruz
     options.AddPolicy("DockerPolicy", policy =>
     {
         policy.SetIsOriginAllowed(_ => true)
               .AllowAnyHeader()
               .AllowAnyMethod()
-              .AllowCredentials();
+              .AllowCredentials()
+              // Export adi yalnizca sunucuda uretilir; istemcinin onu okuyabilmesi icin
+              // bu yanit basligi acikca aciga cikarilmali — AllowAnyHeader istek basliklari icindir.
+              .WithExposedHeaders("Content-Disposition");
     });
 });
 
@@ -136,7 +150,6 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 
-// Reverse proxy arkasında forwarded header'ları en başta işle
 if (isBehindProxy)
 {
     app.UseForwardedHeaders();
@@ -154,8 +167,6 @@ if (!isProd)
 }
 else if (isBehindProxy)
 {
-    // Docker + nginx reverse proxy: aynı origin, CORS fiilen gereksiz
-    // ama container arası istekler için açık bırakıyoruz
     app.UseCors("DockerPolicy");
 }
 else
@@ -168,7 +179,6 @@ app.UseSecurityHeaders();
 
 app.UseMiddleware<ExceptionMiddleware>();
 
-// Reverse proxy arkasında HTTPS yönlendirme yapma — nginx halleder
 if (!isBehindProxy)
 {
     app.UseHttpsRedirection();
@@ -177,8 +187,9 @@ if (!isBehindProxy)
 app.UseRateLimiter(); 
 app.UseCookiePolicy();
 app.UseAuthentication();
-app.UseAuthorization();
+// Yetkisiz (403) istekler de kayda girsin diye yetki denetiminden önce.
 app.UseMiddleware<AuditLogMiddleware>();
+app.UseAuthorization();
 app.MapControllers();
 
 await DataSeeder.SeedAsync(app.Services);

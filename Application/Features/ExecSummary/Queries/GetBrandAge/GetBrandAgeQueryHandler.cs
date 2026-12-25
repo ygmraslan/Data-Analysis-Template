@@ -18,6 +18,7 @@ public class GetBrandAgeQueryHandler : IRequestHandler<GetBrandAgeQuery, GetBran
             request.ProductGroup,
             request.StartDate,
             request.EndDate,
+            request.IncludeOptionalProduct,
             cancellationToken);
 
         return new GetBrandAgeQueryResponse { Matrix = matrix };

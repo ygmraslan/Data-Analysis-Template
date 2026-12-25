@@ -13,8 +13,10 @@ namespace DataAnalysis.Application.Features.Auth.Commands.Login;
 
 public class LoginCommandHandler : IRequestHandler<LoginCommand, Result<LoginCommandResponse>>
 {
+    private static readonly TimeZoneInfo Istanbul = TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul");
+
     private readonly IAuthRepository _authRepository;
-    private readonly IAuthLogRepository _authLogRepository;
+    private readonly IAuthLogWriter _authLog;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IPasswordService _passwordService;
     private readonly ITokenService _tokenService;
@@ -23,7 +25,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, Result<LoginCom
 
     public LoginCommandHandler(
         IAuthRepository authRepository,
-        IAuthLogRepository authLogRepository,
+        IAuthLogWriter authLog,
         IUnitOfWork unitOfWork,
         IPasswordService passwordService,
         ITokenService tokenService,
@@ -31,7 +33,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, Result<LoginCom
         ILogger<LoginCommandHandler> logger)
     {
         _authRepository = authRepository;
-        _authLogRepository = authLogRepository;
+        _authLog = authLog;
         _unitOfWork = unitOfWork;
         _passwordService = passwordService;
         _tokenService = tokenService;
@@ -48,14 +50,15 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, Result<LoginCom
         if (user == null)
         {
             _logger.LogWarning("Login failed. User not found: {Email}", request.Email);
-            await WriteAuthLogAsync(null, request, success: false, reason: "Kullanıcı bulunamadı");
+            await WriteAuthLogAsync(null, request, AuthEvent.Failed, AuthResult.Failed, "Kayıtlı olmayan ya da pasif bir hesapla denendi");
             return Result<LoginCommandResponse>.Fail("Invalid email or password.", ErrorCodes.Auth.InvalidCredentials);
         }
 
         if (user.LockoutEnd.HasValue && user.LockoutEnd > DateTime.UtcNow)
         {
             _logger.LogWarning("Login failed. Account locked. UserId: {UserId}", user.Id);
-            await WriteAuthLogAsync(user, request, success: false, reason: $"Hesap kilitli. Kilit bitiş: {user.LockoutEnd.Value.ToLocalTime():HH:mm}");
+            await WriteAuthLogAsync(user, request, AuthEvent.Failed, AuthResult.Failed,
+                $"Hesap kilitliyken denendi (kilit {TimeZoneInfo.ConvertTimeFromUtc(user.LockoutEnd.Value, Istanbul):HH:mm} saatinde açılır)");
             return Result<LoginCommandResponse>.Fail(
                 $"Account is locked. Please try again after {user.LockoutEnd.Value.ToLocalTime():HH:mm}.",
                 ErrorCodes.Auth.AccountLocked);
@@ -70,12 +73,12 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, Result<LoginCom
                 user.LockoutEnd = DateTime.UtcNow.AddMinutes(15);
                 user.FailedLoginAttempts = 0;
                 _logger.LogWarning("Account locked due to too many failed attempts. UserId: {UserId}", user.Id);
-                await WriteAuthLogAsync(user, request, success: false, reason: "Çok fazla hatalı giriş — hesap 15 dakika kilitlendi");
+                await WriteAuthLogAsync(user, request, AuthEvent.Lockout, AuthResult.Failed, "Şifre 3 kez yanlış girildi, hesap 15 dakika kilitlendi");
             }
             else
             {
                 _logger.LogWarning("Login failed. Invalid password. UserId: {UserId}, Attempt: {Attempt}", user.Id, user.FailedLoginAttempts);
-                await WriteAuthLogAsync(user, request, success: false, reason: $"Hatalı şifre (deneme: {user.FailedLoginAttempts})");
+                await WriteAuthLogAsync(user, request, AuthEvent.Failed, AuthResult.Failed, $"Şifre yanlış ({user.FailedLoginAttempts}. deneme)");
             }
 
             await _unitOfWork.SaveChangesAsync();
@@ -89,7 +92,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, Result<LoginCom
         {
             await _authRepository.UpdateLastLoginDateAsync(user.Id, cancellationToken);
             _logger.LogInformation("Login successful. Password change required. UserId: {UserId}", user.Id);
-            await WriteAuthLogAsync(user, request, success: true, reason: "Giriş başarılı — şifre değişikliği gerekiyor");
+            await WriteAuthLogAsync(user, request, AuthEvent.Failed, AuthResult.Incomplete, "Şifre doğru, yeni şifre belirlemesi istendi");
 
             var passwordChangeToken = _tokenService.GeneratePasswordChangeToken(user.Id);
             return Result<LoginCommandResponse>.Ok(new LoginCommandResponse
@@ -108,9 +111,10 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, Result<LoginCom
         {
             await _authRepository.UpdateLastLoginDateAsync(user.Id, cancellationToken);
             _logger.LogInformation("Login successful. MFA setup required. UserId: {UserId}", user.Id);
-            await WriteAuthLogAsync(user, request, success: true, reason: "Giriş başarılı — MFA kurulumu gerekiyor");
 
-            var mfaToken = await IssueMfaSessionTokenAsync(user.Id, request.IpAddress, cancellationToken);
+            var (mfaToken, sessionId) = await IssueMfaSessionTokenAsync(user.Id, request.IpAddress, cancellationToken);
+            await WriteAuthLogAsync(user, request, AuthEvent.Failed, AuthResult.Incomplete,
+                "Şifre doğru, doğrulama kodu kurulumu bitmedi", sessionId, "Şifre doğru, doğrulama kodu kurulumu istendi");
             return Result<LoginCommandResponse>.Ok(new LoginCommandResponse
             {
                 RequiresMfaSetup = true,
@@ -124,9 +128,11 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, Result<LoginCom
         {
             await _authRepository.UpdateLastLoginDateAsync(user.Id, cancellationToken);
             _logger.LogInformation("Login successful. MFA required. UserId: {UserId}", user.Id);
-            await WriteAuthLogAsync(user, request, success: true, reason: "Giriş başarılı — MFA doğrulaması bekleniyor");
 
-            var mfaToken = await IssueMfaSessionTokenAsync(user.Id, request.IpAddress, cancellationToken);
+            // Kod girilince aynı satır "Giriş yaptı" olur; girilmezse tamamlanmamış deneme olarak kalır.
+            var (mfaToken, sessionId) = await IssueMfaSessionTokenAsync(user.Id, request.IpAddress, cancellationToken);
+            await WriteAuthLogAsync(user, request, AuthEvent.Failed, AuthResult.Incomplete,
+                "Şifre doğru, doğrulama kodu girilmedi", sessionId, "Şifre doğru, doğrulama kodu istendi");
             return Result<LoginCommandResponse>.Ok(new LoginCommandResponse
             {
                 RequiresMfa = true,
@@ -162,7 +168,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, Result<LoginCom
         }
 
         _logger.LogInformation("Login successful. UserId: {UserId}, IpAddress: {IpAddress}", user.Id, request.IpAddress);
-        await WriteAuthLogAsync(user, request, success: true, reason: "Giriş başarılı");
+        await WriteAuthLogAsync(user, request, AuthEvent.Login, AuthResult.Success, "Giriş yaptı");
 
         return Result<LoginCommandResponse>.Ok(new LoginCommandResponse
         {
@@ -172,45 +178,26 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, Result<LoginCom
         });
     }
 
-    private async Task<string> IssueMfaSessionTokenAsync(int userId, string ipAddress, CancellationToken ct)
+    private async Task<(string Token, int SessionId)> IssueMfaSessionTokenAsync(int userId, string ipAddress, CancellationToken ct)
     {
         var mfaToken = _tokenService.GenerateMfaToken();
         var mfaTokenHash = _tokenService.HashToken(mfaToken);
 
-        await _authRepository.AddMfaSessionTokenAsync(new MfaSessionToken
+        var session = new MfaSessionToken
         {
             UserId = userId,
             Token = mfaTokenHash,
             ExpiresDate = DateTime.UtcNow.AddMinutes(_jwtSettings.MfaTokenExpireMinutes),
             IpAddress = ipAddress
-        }, ct);
+        };
+        await _authRepository.AddMfaSessionTokenAsync(session, ct);
 
         await _unitOfWork.SaveChangesAsync();
 
-        return mfaToken;
+        return (mfaToken, session.Id);
     }
 
-    private async Task WriteAuthLogAsync(User? user, LoginCommand request, bool success, string reason)
-    {
-        try
-        {
-            var log = new AuthLog
-            {
-                UserId    = user?.Id,
-                Email     = user?.Email ?? request.Email,
-                Success   = success,
-                Reason    = reason,
-                IpAddress = request.IpAddress,
-                UserAgent = request.UserAgent,
-                Browser   = BrowserParser.Parse(request.UserAgent),
-            };
-
-            await _authLogRepository.AddAsync(log);
-            await _unitOfWork.SaveChangesAsync();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "AuthLog write failed. Email: {Email}", request.Email);
-        }
-    }
+    private Task WriteAuthLogAsync(
+        User? user, LoginCommand request, AuthEvent kind, AuthResult result, string sentence, int? mfaSessionId = null, string? step = null) =>
+        _authLog.WriteAsync(new AuthLogEntry(kind, result, sentence, user?.Id, user?.Email ?? request.Email, mfaSessionId, step));
 }

@@ -25,7 +25,7 @@ public class CachedAgencyRepository : IAgencyRepository
         if (!filter.IsEmpty)
             return _inner.GetKpiAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(AgencySnapshotKeys.Kpi(productGroup),
+        return _reader.GetOrLiveAsync(AgencySnapshotKeys.Kpi(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetKpiAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -34,7 +34,7 @@ public class CachedAgencyRepository : IAgencyRepository
         if (!filter.IsEmpty)
             return _inner.GetRegionDistributionAsync(productGroup, filter, cancellationToken);
 
-        return GetOrLiveAsync(AgencySnapshotKeys.RegionDistribution(productGroup),
+        return _reader.GetOrLiveAsync(AgencySnapshotKeys.RegionDistribution(productGroup) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetRegionDistributionAsync(productGroup, filter, c), cancellationToken);
     }
 
@@ -44,7 +44,7 @@ public class CachedAgencyRepository : IAgencyRepository
         if (!filter.IsEmpty)
             return _inner.GetTrendAsync(productGroup, agencyCode, filter, cancellationToken);
 
-        return _lazyCache.GetOrAddAsync(AgencySnapshotKeys.Trend(productGroup, agencyCode),
+        return _lazyCache.GetOrAddAsync(AgencySnapshotKeys.Trend(productGroup, agencyCode) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetTrendAsync(productGroup, agencyCode, filter, c), cancellationToken);
     }
 
@@ -53,7 +53,7 @@ public class CachedAgencyRepository : IAgencyRepository
         if (!filter.IsEmpty)
             return _inner.GetProfileAsync(productGroup, agencyCode, filter, cancellationToken);
 
-        return _lazyCache.GetOrAddAsync(AgencySnapshotKeys.Profile(productGroup, agencyCode),
+        return _lazyCache.GetOrAddAsync(AgencySnapshotKeys.Profile(productGroup, agencyCode) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetProfileAsync(productGroup, agencyCode, filter, c), cancellationToken);
     }
 
@@ -62,7 +62,7 @@ public class CachedAgencyRepository : IAgencyRepository
         if (!filter.IsEmpty)
             return _inner.GetTopBrandsAsync(productGroup, agencyCode, filter, cancellationToken);
 
-        return _lazyCache.GetOrAddAsync(AgencySnapshotKeys.TopBrands(productGroup, agencyCode),
+        return _lazyCache.GetOrAddAsync(AgencySnapshotKeys.TopBrands(productGroup, agencyCode) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetTopBrandsAsync(productGroup, agencyCode, filter, c), cancellationToken);
     }
 
@@ -71,7 +71,7 @@ public class CachedAgencyRepository : IAgencyRepository
         if (!filter.IsEmpty)
             return _inner.GetListAsync(productGroup, filter, page, pageSize, region, cancellationToken);
 
-        return _lazyCache.GetOrAddAsync(AgencySnapshotKeys.List(productGroup, page, pageSize, region),
+        return _lazyCache.GetOrAddAsync(AgencySnapshotKeys.List(productGroup, page, pageSize, region) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetListAsync(productGroup, filter, page, pageSize, region, c), cancellationToken);
     }
 
@@ -80,7 +80,7 @@ public class CachedAgencyRepository : IAgencyRepository
         if (!filter.IsEmpty)
             return _inner.GetTotalCountAsync(productGroup, filter, region, cancellationToken);
 
-        return _lazyCache.GetOrAddAsync(AgencySnapshotKeys.TotalCount(productGroup, region),
+        return _lazyCache.GetOrAddAsync(AgencySnapshotKeys.TotalCount(productGroup, region) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetTotalCountAsync(productGroup, filter, region, c), cancellationToken);
     }
 
@@ -89,14 +89,7 @@ public class CachedAgencyRepository : IAgencyRepository
         if (!filter.IsEmpty)
             return _inner.GetHeatmapAsync(productGroup, filter, page, pageSize, cancellationToken);
 
-        return _lazyCache.GetOrAddAsync(AgencySnapshotKeys.Heatmap(productGroup, page, pageSize),
+        return _lazyCache.GetOrAddAsync(AgencySnapshotKeys.Heatmap(productGroup, page, pageSize) + SnapshotVariant.Suffix(productGroup, filter),
             c => _inner.GetHeatmapAsync(productGroup, filter, page, pageSize, c), cancellationToken);
-    }
-
-    private async Task<T> GetOrLiveAsync<T>(string key, Func<CancellationToken, Task<T>> live, CancellationToken cancellationToken)
-        where T : class
-    {
-        var cached = await _reader.GetAsync<T>(key, cancellationToken);
-        return cached ?? await live(cancellationToken);
     }
 }

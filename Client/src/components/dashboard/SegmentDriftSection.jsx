@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import * as dashboardApi from '../../api/dashboardApi'
 import TrendSparkline from '../ui/TrendSparkline'
 import StatBadge from '../ui/StatBadge'
+import Card from '../ui/Card'
 import { SkeletonBlock, SkeletonCard, SkeletonRow, SkeletonChart } from '../ui/Skeleton'
 
 const SegmentDriftSkeleton = () => (
@@ -51,7 +52,7 @@ export default function SegmentDriftSection({ productGroup, filter }) {
       .then(r => setData(r.data))
       .catch(() => setError('Segment drift verileri yüklenemedi.'))
       .finally(() => setLoading(false))
- }, [productGroup, filter])
+  }, [productGroup, filter])
 
   if (loading) return <SegmentDriftSkeleton />
   if (error) return <div className="flex items-center justify-center py-10 text-sm text-red-400">{error}</div>
@@ -98,43 +99,43 @@ export default function SegmentDriftSection({ productGroup, filter }) {
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
 
       {/* Tablo */}
-      <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+      <Card>
         <p className="text-sm font-semibold text-slate-800 dark:text-white mb-4">Segment Drift Tablosu</p>
         <div className="space-y-5">
-            {segments.map((seg) => (
-              <div key={seg.name} className="pb-5 border-b border-slate-100 dark:border-white/6 last:border-0 last:pb-0">
-                <div className="flex items-start justify-between gap-2 mb-3">
-                  <div>
-                    <p className="text-sm font-semibold text-slate-800 dark:text-white">{seg.name}</p>
-                    <p className="text-xs text-slate-400 mt-0.5">{seg.desc}</p>
-                  </div>
-                  <StatBadge type={getBadgeType(seg.wow)} />
+          {segments.map((seg) => (
+            <div key={seg.name} className="pb-5 border-b border-slate-100 dark:border-white/6 last:border-0 last:pb-0">
+              <div className="flex items-start justify-between gap-2 mb-3">
+                <div>
+                  <p className="text-sm font-semibold text-slate-800 dark:text-white">{seg.name}</p>
+                  <p className="text-xs text-slate-400 mt-0.5">{seg.desc}</p>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <p className="text-2xl font-bold text-slate-900 dark:text-white">%{seg.share}</p>
-                    <p className="text-xs text-slate-400 mt-0.5">portföy payı</p>
-                  </div>
-                  <div>
-                    <p className={`text-lg font-bold ${
-                      seg.wow > 0 ? 'text-red-500' : seg.wow < 0 ? 'text-emerald-500' : 'text-slate-400'
-                    }`}>
-                      {seg.wow > 0 ? '+' : ''}{seg.wow} p.
-                    </p>
-                    <p className="text-xs text-slate-400 mt-0.5">geçen haftaya göre</p>
-                  </div>
-                  <div>
-                    <p className="text-lg font-bold text-slate-600 dark:text-slate-300">%{seg.rolling}</p>
-                    <p className="text-xs text-slate-400 mt-0.5">4 haftalık ort.</p>
-                  </div>
+                <StatBadge type={getBadgeType(seg.wow)} />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <p className="text-2xl font-bold text-slate-900 dark:text-white">%{seg.share}</p>
+                  <p className="text-xs text-slate-400 mt-0.5">portföy payı</p>
+                </div>
+                <div>
+                  <p className={`text-lg font-bold ${
+                    seg.wow > 0 ? 'text-red-500' : seg.wow < 0 ? 'text-emerald-500' : 'text-slate-400'
+                  }`}>
+                    {seg.wow > 0 ? '+' : ''}{seg.wow} p.
+                  </p>
+                  <p className="text-xs text-slate-400 mt-0.5">geçen haftaya göre</p>
+                </div>
+                <div>
+                  <p className="text-lg font-bold text-slate-600 dark:text-slate-300">%{seg.rolling}</p>
+                  <p className="text-xs text-slate-400 mt-0.5">4 haftalık ort.</p>
                 </div>
               </div>
-            ))}
-          </div>
-      </div>
+            </div>
+          ))}
+        </div>
+      </Card>
 
       {/* Trend Grafik */}
-      <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+      <Card>
         <div className="flex items-center justify-between mb-4">
           <div>
             <p className="text-sm font-semibold text-slate-800 dark:text-white">Drift Trendi</p>
@@ -162,7 +163,7 @@ export default function SegmentDriftSection({ productGroup, filter }) {
           showSlope={true}
           suffix="%"
         />
-      </div>
+      </Card>
     </div>
   )
 }

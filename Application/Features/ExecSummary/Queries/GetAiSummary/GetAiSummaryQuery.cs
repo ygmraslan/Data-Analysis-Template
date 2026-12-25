@@ -9,6 +9,7 @@ public class GetAiSummaryQuery : IRequest<GetAiSummaryQueryResponse>
     public AiModelType ModelType { get; set; }
     public DateTime StartDate { get; set; }
     public DateTime EndDate { get; set; }
+    public bool IncludeOptionalProduct { get; set; }
     public bool ForceRefresh { get; set; }
     public int? UserId { get; set; }
 }

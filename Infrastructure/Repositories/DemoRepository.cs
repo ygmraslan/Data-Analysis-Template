@@ -3,14 +3,14 @@ using DataAnalysis.Application.Common.Enums;
 using DataAnalysis.Application.Common.Filters;
 using DataAnalysis.Application.Features.Demographic.Abstractions;
 using DataAnalysis.Application.Features.Demographic.Dtos;
-using DataAnalysis.Infrastructure.Octopus;
+using DataAnalysis.Infrastructure.SourceDb;
 
 namespace DataAnalysis.Infrastructure.Repositories;
 
-public sealed class DemoRepository(OctopusConnection octopus) : IDemoRepository
+public sealed class DemoRepository(SourceDbConnection source) : IDemoRepository
 {
-    private readonly OctopusConnection _octopus = octopus;
-    private static readonly string Table = OctopusConnection.PolicyTable;
+    private readonly SourceDbConnection _source = source;
+    private static readonly string Table = SourceDbConnection.PolicyTable;
 
     private static (DateTime thisWeekStart, DateTime lastWeekStart, DateTime twoWeeksAgo, DateTime threeWeeksAgo) GetWeekBoundaries()
     {

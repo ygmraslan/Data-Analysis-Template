@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams, useNavigate } from 'react-router-dom'
 import usersApi from '../../api/usersApi'
 import permissionsApi from '../../api/permissionsApi'
 import AlertMessage from '../../components/ui/AlertMessage'
@@ -7,10 +7,16 @@ import FormButton from '../../components/ui/FormButton'
 import ConfirmModal from '../../components/ui/ConfirmModal'
 import { usePermission } from '../../hooks/usePermission'
 import PageTitle from '../../components/ui/PageTitle'
+import useAuthStore from '../../store/authStore'
+import RoleBadge from '../../components/ui/RoleBadge'
+import PermissionMatrix from './PermissionMatrix'
+import RoleDefaults from './RoleDefaults'
 
 export default function Permissions() {
   const { hasPermission } = usePermission()
+  const currentUserId = useAuthStore(st => st.user?.userId)
   const [searchParams] = useSearchParams()
+  const navigate = useNavigate()
 
   // Arama
   const [search, setSearch] = useState('')
@@ -23,9 +29,15 @@ export default function Permissions() {
 
   // Modüller ve izinler
   const [modules, setModules] = useState([])
-  const [selectedModuleId, setSelectedModuleId] = useState(null)
   const [checkedIds, setCheckedIds] = useState([])
   const [originalIds, setOriginalIds] = useState([])
+  const [target, setTarget] = useState(null) // { role, canEdit }
+
+  // Sekme: 'user' (kullanıcı yetkileri) ya da 'role:<id>' (rol varsayılanları, yalnızca Süper Admin).
+  // Varsayılanı düzenlenebilen roller Roles tablosundan gelir (bugün yalnızca Admin).
+  const [activeTab, setActiveTab] = useState('user')
+  const [editableRoles, setEditableRoles] = useState([])
+  const [roleTabDirty, setRoleTabDirty] = useState(false)
   const [permissionsLoading, setPermissionsLoading] = useState(false)
   const [permissionsError, setPermissionsError] = useState('')
 
@@ -39,9 +51,15 @@ export default function Permissions() {
   const [pendingUser, setPendingUser] = useState(null)
   const [unsavedConfirmOpen, setUnsavedConfirmOpen] = useState(false)
 
-  const isDirty = JSON.stringify([...checkedIds].sort()) !== JSON.stringify([...originalIds].sort())
+  useEffect(() => {
+    if (!hasPermission('Roles.ManageDefaults')) return
+    permissionsApi.getRoles()
+      .then(response => setEditableRoles(response.data.value.filter(r => r.hasEditableDefaults)))
+      .catch(() => setEditableRoles([]))
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
-  const selectedModule = modules.find(m => m.id === selectedModuleId) || null
+  const isDirty = JSON.stringify([...checkedIds].sort()) !== JSON.stringify([...originalIds].sort())
 
   // URL'den userId parametresi gelirse otomatik yükle
   useEffect(() => {
@@ -82,16 +100,15 @@ export default function Permissions() {
     setPermissionsError('')
     setSaveSuccess('')
     setSaveError('')
-    setSelectedModuleId(null)
     try {
       const response = await permissionsApi.getPermissions(user.id)
       const data = response.data.value
       setModules(data.modules)
+      setTarget({ role: data.role, canEdit: data.canEdit })
+      // Yalnızca kişisel atamalar düzenlenir; rolden gelenler kilitli gösterilir.
       const assigned = data.modules.flatMap(m => m.permissions.filter(p => p.isAssigned).map(p => p.id))
       setCheckedIds(assigned)
       setOriginalIds(assigned)
-      // İlk modülü varsayılan seç
-      if (data.modules.length > 0) setSelectedModuleId(data.modules[0].id)
     } catch (err) {
       setPermissionsError(err.friendlyMessage || 'Bir hata oluştu. Lütfen tekrar deneyiniz.')
     } finally {
@@ -119,9 +136,9 @@ export default function Permissions() {
   const resetAll = () => {
     setSelectedUser(null)
     setModules([])
+    setTarget(null)
     setCheckedIds([])
     setOriginalIds([])
-    setSelectedModuleId(null)
     setSaveSuccess('')
     setSaveError('')
   }
@@ -132,23 +149,55 @@ export default function Permissions() {
     else resetAll()
   }
 
-  const togglePermission = (id) => {
+  const togglePermission = (permission) => {
+    const id = permission.id
     setCheckedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
   }
 
-  const toggleModuleAll = (module) => {
-    const ids = module.permissions.map(p => p.id)
-    const allChecked = ids.every(id => checkedIds.includes(id))
+  const toggleModuleAll = (_module, changeable, allChecked) => {
+    const ids = changeable.map(p => p.id)
     setCheckedIds(prev =>
       allChecked ? prev.filter(id => !ids.includes(id)) : [...new Set([...prev, ...ids])]
     )
   }
 
-  const isModuleAllChecked = (module) =>
-    module.permissions.length > 0 && module.permissions.every(p => checkedIds.includes(p.id))
+  const kendisi = selectedUser?.id === currentUserId
+  const targetRole = target?.role ?? null
+  const canEdit = !!target?.canEdit
 
-  const isModulePartialChecked = (module) =>
-    module.permissions.some(p => checkedIds.includes(p.id)) && !isModuleAllChecked(module)
+  const getPermissionState = (p) => {
+    if (p.isInherited) {
+      return {
+        checked: true,
+        disabled: true,
+        badge: targetRole?.hasAllPermissions
+          ? { text: targetRole.name, tone: 'violet' }
+          : { text: `Rolden (${targetRole?.name})`, tone: 'sky' },
+      }
+    }
+    const checked = checkedIds.includes(p.id)
+    const managementOnly = p.minimumRoleLevel > (targetRole?.level ?? 0)
+    let hint
+    if (managementOnly) hint = `Yalnızca ${p.minimumRoleName} ve üzeri rollere verilebilir.`
+    else if (canEdit && !p.canChange) hint = 'Bu yetki sizde olmadığı için değiştiremezsiniz.'
+    return {
+      checked,
+      disabled: !canEdit || !p.canChange,
+      hint,
+      badge: managementOnly
+        ? { text: 'Yönetici rollerine özel', tone: 'slate' }
+        : checked ? { text: 'Aktif', tone: 'emerald' } : null,
+    }
+  }
+
+  const handleTabChange = (tab) => {
+    if (tab === activeTab) return
+    if ((activeTab === 'user' && isDirty) || (activeTab !== 'user' && roleTabDirty)) {
+      if (!window.confirm('Kaydedilmemiş değişiklikleriniz kaybolacak. Devam edilsin mi?')) return
+      if (activeTab === 'user') setCheckedIds([...originalIds])
+    }
+    setActiveTab(tab)
+  }
 
   const handleConfirmSave = async () => {
     setConfirmOpen(false)
@@ -206,10 +255,39 @@ export default function Permissions() {
       <PageTitle
         icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>}
         title="Yetki Yönetimi"
-        subtitle="Kullanıcı bazlı izin yönetimi"
+        subtitle="Rol ve kullanıcı bazlı izin yönetimi"
       />
 
-      {/* Ana Kart */}
+      {hasPermission('Roles.ManageDefaults') && editableRoles.length > 0 && (
+        <div className="flex gap-1 p-1 rounded-xl bg-slate-100 dark:bg-white/5 w-full sm:w-fit">
+          {[
+            { key: 'user', label: 'Kullanıcı Yetkileri' },
+            ...editableRoles.map(r => ({ key: `role:${r.id}`, label: `${r.name} Rolü Varsayılanları` })),
+          ].map(tab => (
+            <button
+              key={tab.key}
+              onClick={() => handleTabChange(tab.key)}
+              className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-colors
+                ${activeTab === tab.key
+                  ? 'bg-white dark:bg-[#002147] text-slate-800 dark:text-white shadow-sm'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {activeTab !== 'user' && editableRoles.some(r => `role:${r.id}` === activeTab) ? (
+        <div className="bg-white dark:bg-[#002147] rounded-2xl border border-slate-200 dark:border-white/8 overflow-hidden">
+          <RoleDefaults
+            key={activeTab}
+            role={editableRoles.find(r => `role:${r.id}` === activeTab)}
+            onDirtyChange={setRoleTabDirty}
+          />
+        </div>
+      ) : (
+      // Ana Kart
       <div className="bg-white dark:bg-[#002147] rounded-2xl border border-slate-200 dark:border-white/8 overflow-hidden">
 
         {/* ── Kullanıcı Seçim Alanı ── */}
@@ -259,10 +337,13 @@ export default function Permissions() {
                             </p>
                             <p className="text-xs text-slate-400 dark:text-slate-500">{user.email}</p>
                           </div>
+                          <div className="flex items-center gap-2 flex-shrink-0">
+                            <RoleBadge code={user.roleCode} name={user.roleName} />
                           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
                             className="text-slate-300 dark:text-slate-600 group-hover:text-emerald-400 transition-colors flex-shrink-0">
                             <polyline points="9 18 15 12 9 6" />
                           </svg>
+                          </div>
                         </button>
                       ))}
                     </>
@@ -307,7 +388,7 @@ export default function Permissions() {
                   <FormButton
                     loading={saveLoading}
                     loadingText="Kaydediliyor..."
-                    disabled={!isDirty}
+                    disabled={!isDirty || !canEdit}
                     className="w-full sm:w-auto flex justify-center items-center gap-2 px-5 md:px-4 py-2.5 md:py-2 rounded-lg text-sm font-semibold transition-all
                       bg-slate-900 dark:bg-emerald-500 text-white hover:bg-slate-700 dark:hover:bg-emerald-400
                       disabled:opacity-40 disabled:cursor-not-allowed"
@@ -333,6 +414,30 @@ export default function Permissions() {
               </div>
             )}
 
+            {!permissionsLoading && !permissionsError && target && (
+              <div className="px-4 md:px-6 pt-4 md:pt-5">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 px-4 py-3 rounded-xl border bg-slate-50 dark:bg-white/4 border-slate-200 dark:border-white/8">
+                  <div className="min-w-0 flex items-start gap-3">
+                    <RoleBadge code={targetRole?.code} name={targetRole?.name} />
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                      {targetRole?.description}
+                      {kendisi && ' Kendi yetkilerinizi ve rolünüzü değiştiremezsiniz.'}
+                    </p>
+                  </div>
+
+                  {hasPermission('Roles.Assign') && !kendisi && (
+                    <a
+                      href={`/users/${selectedUser.id}`}
+                      onClick={(e) => { e.preventDefault(); navigate(`/users/${selectedUser.id}`) }}
+                      className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline flex-shrink-0"
+                    >
+                      Rolü kullanıcı detayındaki Adminlik sekmesinden değiştirin →
+                    </a>
+                  )}
+                </div>
+              </div>
+            )}
+
             {permissionsLoading ? (
               <div className="flex items-center justify-center py-20">
                 <svg className="animate-spin text-emerald-500" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -344,132 +449,13 @@ export default function Permissions() {
                 <AlertMessage type="error" message={permissionsError} />
               </div>
             ) : (
-              // RESPONSİVE: Mobilde flex-col (alt alta), md'de flex-row (yan yana)
-              <div className="flex flex-col md:flex-row" style={{ minHeight: 420 }}>
-
-                {/* Sol — Modül Listesi (Mobilde yatay kaydırılabilir çipler, masaüstünde dikey liste) */}
-                <div className="w-full md:w-64 flex-shrink-0 border-b md:border-b-0 md:border-r border-slate-100 dark:border-white/8">
-                  <p className="hidden md:block px-4 pt-4 pb-2 text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                    Modüller
-                  </p>
-                  <div className="flex md:flex-col overflow-x-auto scrollbar-hide px-3 py-3 md:p-0 md:py-2 gap-2 md:gap-0">
-                    {modules.map((module) => {
-                      const activeCount = module.permissions.filter(p => checkedIds.includes(p.id)).length
-                      const totalCount = module.permissions.length
-                      const isSelected = selectedModuleId === module.id
-
-                      return (
-                        <button
-                          key={module.id}
-                          onClick={() => setSelectedModuleId(module.id)}
-                          className={`flex-shrink-0 md:w-full flex items-center justify-between gap-3 px-4 py-2.5 md:py-3 text-left transition-all relative rounded-xl md:rounded-none whitespace-nowrap
-                            ${isSelected
-                              ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                              : 'bg-slate-50 md:bg-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-100 md:hover:bg-slate-50 dark:hover:bg-white/4 hover:text-slate-800 dark:hover:text-white'
-                            }`}
-                        >
-                          {/* Aktif çizgisi (Sadece masaüstünde solda görünür) */}
-                          {isSelected && (
-                            <span className="hidden md:block absolute left-0 top-1 bottom-1 w-0.5 bg-emerald-500 rounded-full" />
-                          )}
-                          <span className="text-sm font-semibold truncate">{module.name}</span>
-                          <span className={`text-xs font-semibold px-2 py-0.5 rounded-full flex-shrink-0 transition-colors
-                            ${activeCount > 0
-                              ? isSelected
-                                ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400'
-                                : 'bg-emerald-100/50 md:bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                              : 'bg-slate-200/50 md:bg-slate-100 dark:bg-white/8 text-slate-400 dark:text-slate-500'
-                            }`}>
-                            {activeCount}/{totalCount}
-                          </span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-
-                {/* Sağ — Seçili Modülün İzinleri */}
-                <div className="flex-1 flex flex-col min-w-0">
-                  {selectedModule ? (
-                    <>
-                      {/* Modül başlığı */}
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 md:px-6 py-4 border-b border-slate-100 dark:border-white/8">
-                        <div>
-                          <h2 className="text-base font-bold text-slate-800 dark:text-white">
-                            {selectedModule.name}
-                          </h2>
-                          <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
-                            {selectedModule.permissions.filter(p => checkedIds.includes(p.id)).length} aktif · {selectedModule.permissions.length} toplam izin
-                          </p>
-                        </div>
-                        <button
-                          onClick={() => toggleModuleAll(selectedModule)}
-                          className="w-full sm:w-auto flex justify-center items-center gap-2 px-4 py-2 sm:py-1.5 rounded-lg text-sm sm:text-xs font-semibold transition-all
-                            border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300
-                            hover:border-emerald-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/8"
-                        >
-                          {isModuleAllChecked(selectedModule) ? (
-                            <>
-                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="sm:w-3 sm:h-3">
-                                <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
-                              </svg>
-                              Tümünü Kaldır
-                            </>
-                          ) : (
-                            <>
-                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="sm:w-3 sm:h-3">
-                                <polyline points="20 6 9 17 4 12" />
-                              </svg>
-                              Tümünü Seç
-                            </>
-                          )}
-                        </button>
-                      </div>
-
-                      {/* İzin listesi */}
-                      <div className="flex-1 divide-y divide-slate-50 dark:divide-white/4 overflow-y-auto">
-                        {selectedModule.permissions.map((permission) => {
-                          const isChecked = checkedIds.includes(permission.id)
-                          return (
-                            <label
-                              key={permission.id}
-                              className={`flex items-center gap-4 px-4 md:px-6 py-4 cursor-pointer transition-colors
-                                ${isChecked
-                                  ? 'bg-emerald-50/50 dark:bg-emerald-500/5 hover:bg-emerald-50 dark:hover:bg-emerald-500/8'
-                                  : 'hover:bg-slate-50 dark:hover:bg-white/3'
-                                }`}
-                            >
-                              <input
-                                type="checkbox"
-                                checked={isChecked}
-                                onChange={() => togglePermission(permission.id)}
-                                className="w-5 h-5 md:w-4 md:h-4 rounded accent-emerald-500 cursor-pointer flex-shrink-0"
-                              />
-                              <div className="flex-1">
-                                <p className={`text-base md:text-sm font-medium transition-colors
-                                  ${isChecked ? 'text-slate-800 dark:text-white' : 'text-slate-600 dark:text-slate-400'}`}>
-                                  {permission.description || permission.name}
-                                </p>
-                              </div>
-                              {isChecked && (
-                                <span className="text-[10px] md:text-xs font-semibold px-2 py-0.5 rounded-full flex-shrink-0
-                                  bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400
-                                  border border-emerald-200 dark:border-emerald-500/30">
-                                  Aktif
-                                </span>
-                              )}
-                            </label>
-                          )
-                        })}
-                      </div>
-                    </>
-                  ) : (
-                    <div className="flex-1 flex items-center justify-center py-20 text-slate-300 dark:text-slate-600 px-4 text-center">
-                      <p className="text-sm">Bir modül seçin.</p>
-                    </div>
-                  )}
-                </div>
-              </div>
+              <PermissionMatrix
+                key={selectedUser.id}
+                modules={modules}
+                getState={getPermissionState}
+                onToggle={togglePermission}
+                onToggleModule={toggleModuleAll}
+              />
             )}
           </>
         )}
@@ -484,6 +470,7 @@ export default function Permissions() {
           </div>
         )}
       </div>
+      )}
     </div>
   )
 }

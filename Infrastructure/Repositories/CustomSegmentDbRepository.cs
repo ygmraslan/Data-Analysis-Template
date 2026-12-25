@@ -119,6 +119,7 @@ public class CustomSegmentDbRepository : ICustomSegmentDbRepository
             SegmentId = segmentId,
             StartDate = DateTime.SpecifyKind(dto.StartDate.Date, DateTimeKind.Utc),
             EndDate = DateTime.SpecifyKind(dto.EndDate.Date, DateTimeKind.Utc),
+            IncludeOptionalProduct = dto.IncludeOptionalProduct,
             TotalPolicy = dto.TotalPolicy,
             SegmentCount = dto.SegmentCount,
             StartShare = dto.StartShare,
@@ -145,6 +146,7 @@ public class CustomSegmentDbRepository : ICustomSegmentDbRepository
         int segmentId,
         DateTime startDate,
         DateTime endDate,
+        bool includeOptionalProduct,
         CancellationToken cancellationToken = default)
     {
         var utcStart = DateTime.SpecifyKind(startDate.Date, DateTimeKind.Utc);
@@ -156,7 +158,8 @@ public class CustomSegmentDbRepository : ICustomSegmentDbRepository
             .FirstOrDefaultAsync(x =>
                 x.SegmentId == segmentId &&
                 x.StartDate == utcStart &&
-                x.EndDate == utcEnd,
+                x.EndDate == utcEnd &&
+                x.IncludeOptionalProduct == includeOptionalProduct,
                 cancellationToken);
 
         return result == null ? null : MapToResultDto(result);
@@ -234,6 +237,7 @@ public class CustomSegmentDbRepository : ICustomSegmentDbRepository
             SegmentId = entity.SegmentId,
             StartDate = entity.StartDate,
             EndDate = entity.EndDate,
+            IncludeOptionalProduct = entity.IncludeOptionalProduct,
             TotalPolicy = entity.TotalPolicy,
             SegmentCount = entity.SegmentCount,
             StartShare = entity.StartShare,

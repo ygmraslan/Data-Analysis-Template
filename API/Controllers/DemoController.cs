@@ -7,6 +7,8 @@ using DataAnalysis.Application.Features.Demographic.Queries.GetDemoDistribution;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using DataAnalysis.Application.Common.Export;
+using DataAnalysis.Application.Common;
 
 namespace DataAnalysis.API.Controllers;
 
@@ -89,8 +91,7 @@ public class DemoController : BaseController
         [FromQuery] ProductGroup productGroup = ProductGroup.KASKO,
         [FromQuery] DetailFilterQuery? filter = null)
     {
-        var domainFilter = (filter ?? new()).ToDomain();
-        var summary      = FilterSummary.Build(domainFilter, productGroup);
+        var (domainFilter, summary) = ResolveFilter(filter, productGroup);
 
         var kpiTask = _mediator.Send(new GetDemoKpiQuery(productGroup) { Filter = domainFilter });
         var insuredTypeTask = _mediator.Send(new GetDemoDistributionQuery { ProductGroup = productGroup, DistributionType = DemoDistributionType.InsuredType, Filter = domainFilter });
@@ -109,6 +110,8 @@ public class DemoController : BaseController
             productGroup.ToString(),
             summary);
 
-        return File(pdf, "application/pdf", $"Demografik-Analiz-{productGroup}-{DateTime.Today:yyyyMMdd}.pdf");
+        var (donemBas, donemSon) = WeekBoundaries.FromToday().LastWeekRange;
+        var fileName = ExportFileName.Build("DemografikAnaliz", productGroup, domainFilter, donemBas, donemSon, "pdf");
+        return File(pdf, "application/pdf", fileName);
     }
 }

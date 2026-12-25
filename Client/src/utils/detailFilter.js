@@ -3,7 +3,11 @@ export const EMPTY_FILTER = {
   businessSources: [],
   vehicleTypes: [],
   productCodes: [],
+  includeOptionalProduct: false,
 }
+
+// KASKO'da varsayılan olarak hariç tutulan ürün. Toggle açıldığında dahil edilir.
+export const OPTIONAL_PRODUCT_CODE = 'OPTIONAL'
 
 export function buildFilterParams(productGroup, filter) {
   const p = new URLSearchParams()
@@ -13,10 +17,12 @@ export function buildFilterParams(productGroup, filter) {
     ;(filter.businessSources || []).forEach(v => p.append('businessSource', v))
     ;(filter.vehicleTypes    || []).forEach(v => p.append('vehicleType', v))
     ;(filter.productCodes    || []).forEach(v => p.append('product', v))
+    if (filter.includeOptionalProduct) p.append('includeOptionalProduct', 'true')
   }
   return p
 }
 
+// OPTIONAL kapsamı kullanıcı filtresi sayılmaz — rozetteki sayıya girmez.
 export function isFilterActive(filter) {
   if (!filter) return false
   return (

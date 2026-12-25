@@ -18,6 +18,7 @@ public class GetRiskQueryHandler : IRequestHandler<GetRiskQuery, GetRiskQueryRes
             request.ProductGroup,
             request.StartDate,
             request.EndDate,
+            request.IncludeOptionalProduct,
             cancellationToken);
 
         return new GetRiskQueryResponse { Segments = segments };

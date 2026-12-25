@@ -18,6 +18,7 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Resul
     private readonly IEmailService _emailService;
     private readonly AppSettings _appSettings;
     private readonly EnvironmentSettings _environmentSettings;
+    private readonly IAuditTrail _audit;
     private readonly ILogger<CreateUserCommandHandler> _logger;
 
     public CreateUserCommandHandler(
@@ -27,6 +28,7 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Resul
         IEmailService emailService,
         IOptions<AppSettings> appSettings,
         IOptions<EnvironmentSettings> environmentSettings,
+        IAuditTrail audit,
         ILogger<CreateUserCommandHandler> logger)
     {
         _userRepository = userRepository;
@@ -35,6 +37,7 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Resul
         _emailService = emailService;
         _appSettings = appSettings.Value;
         _environmentSettings = environmentSettings.Value;
+        _audit = audit;
         _logger = logger;
     }
 
@@ -59,7 +62,9 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Resul
             Email = request.Email,
             PasswordHash = _passwordService.HashPassword(temporaryPassword),
             IsActive = true,
-            IsPasswordChangeRequired = true
+            IsPasswordChangeRequired = true,
+            // Yeni kullanıcı Roles tablosunda varsayılan işaretli rolle başlar.
+            RoleId = await _userRepository.GetDefaultRoleIdAsync(cancellationToken),
         };
 
         try
@@ -89,6 +94,12 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Resul
             _logger.LogError(ex, "User creation failed, transaction rolled back. Email: {Email}", request.Email);
             throw;
         }
+
+        var name = $"{user.FirstName} {user.LastName}";
+        _audit.Describe($"{name} kullanıcısı oluşturuldu", name);
+        _audit.Change("Ad Soyad", null, name);
+        _audit.Change("E-posta", null, user.Email);
+        _audit.Change("Rol", null, (await _userRepository.GetActiveUserRoleAsync(user.Id, cancellationToken))?.Name);
 
         try
         {

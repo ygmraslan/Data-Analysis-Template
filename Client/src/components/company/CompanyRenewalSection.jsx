@@ -1,7 +1,9 @@
 import { useState, useEffect, useMemo } from 'react'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 import * as companyApi from '../../api/companyApi'
-import { SkeletonBlock } from '../ui/Skeleton'
+import { SkeletonBlock, SkeletonCard } from '../ui/Skeleton'
+import Card from '../ui/Card'
+import ChartTooltip from '../ui/ChartTooltip'
 
 const COLORS = {
   newBusiness: '#f59e0b', 
@@ -10,16 +12,16 @@ const COLORS = {
 }
 
 const RenewalSkeleton = () => (
-  <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+  <SkeletonCard>
     <SkeletonBlock width="w-48" height="h-4" className="mb-4" />
     <SkeletonBlock width="w-full" height="h-48" />
-  </div>
+  </SkeletonCard>
 )
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 shadow-lg">
+    <ChartTooltip>
       <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">{label}</p>
       {payload.map((entry, i) => (
         <div key={i} className="flex items-center gap-2 text-xs">
@@ -28,7 +30,7 @@ const CustomTooltip = ({ active, payload, label }) => {
           <span className="font-bold" style={{ color: entry.color }}>%{Number(entry.value).toFixed(1)}</span>
         </div>
       ))}
-    </div>
+    </ChartTooltip>
   )
 }
 
@@ -65,7 +67,7 @@ export default function CompanyRenewalSection({ productGroup, filter }) {
       .then(r => setData(r.data))
       .catch(() => setError('Yenileme tipi verileri yüklenemedi.'))
       .finally(() => setLoading(false))
-}, [productGroup, filter])
+  }, [productGroup, filter])
 
   useEffect(() => {
     if (viewMode === 'chart') return
@@ -136,7 +138,7 @@ export default function CompanyRenewalSection({ productGroup, filter }) {
     : `${selectedOption?.label} — Basamak Dağılımı`
 
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+    <Card>
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
@@ -274,6 +276,6 @@ export default function CompanyRenewalSection({ productGroup, filter }) {
           </div>
         )
       )}
-    </div>
+    </Card>
   )
 }

@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\Domain\DataAnalysis.Domain.csproj" />
@@ -10,8 +10,11 @@
     <PackageReference Include="BCrypt.Net-Next" Version="4.1.0" />
     <PackageReference Include="ClosedXML" Version="0.105.0" />
     <PackageReference Include="Dapper" Version="2.1.72" />
+    <!-- ClosedXML grafik uretemiyor; grafikler kaydedilmis dosyaya bu SDK ile eklenir.
+         ClosedXML zaten bagimli, ama dogrudan kullandigimiz icin acik referans. -->
+    <PackageReference Include="DocumentFormat.OpenXml" Version="3.1.1" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.3" />
-    <PackageReference Include="Microsoft.Data.SqlClient" Version="7.0.0" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="7.0.4" />
     <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.8" />
     <PackageReference Include="Otp.NET" Version="1.4.1" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.3" />
@@ -21,7 +24,7 @@
   </ItemGroup>
 
    <ItemGroup>
-    <EmbeddedResource Include="Pdf\Assets\logo.png" />
+    <EmbeddedResource Include="Pdf\Assets\logo.png" Condition="Exists('Pdf\Assets\logo.png')" />
   </ItemGroup>
 
   <PropertyGroup>

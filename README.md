@@ -96,6 +96,22 @@ A shared, global filter across all pages: product group (a single global
 selection), insured type, business source, item type, and product code. Filters
 apply to both the queries and the exports.
 
+### Conversion
+Quote-to-policy conversion: summary, daily trend, breakdowns, customer detail and a
+year-over-year view that compares only closed months.
+
+### Report Engine (Profitability)
+A catalog-driven report builder. Fields, measures and reports live in the application
+database, so new reports need no new endpoint.
+
+- **Formula editor** for computed measures, with live validation, a plain-language
+  explanation and a preview.
+- **Drafts and versions:** edit a measure as a draft, simulate its effect, publish it with
+  a note, and roll back to an earlier version.
+- **Pivot-style matrix**, slicers, configurable charts and **saved views** per user.
+- **Two-level result cache** (memory and PostgreSQL), keyed by the canonical request.
+- **Excel export** with native charts and live formulas.
+
 ### Export
 Every analytics page can be exported as **PDF** (QuestPDF) and **Excel**
 (ClosedXML); a summary of the active filter is added to the output header.
@@ -108,8 +124,8 @@ models selectable from configuration).
 - **Auth:** Login, logout, token refresh, change/reset/forgot password.
 - **MFA:** TOTP-based two-factor authentication (QR setup + verification).
 - **Users:** Create/update users, toggle status, unlock, reset MFA/password.
-- **Permissions:** Define and assign roles/permissions.
-- **Audit Logs / Auth Logs:** Operation and session audit trails.
+- **Permissions:** Role defaults plus per-user permissions, with a permission matrix.
+- **Audit Logs / Auth Logs:** Operation and sign-in trails with filters, details and Excel export.
 
 ---
 
@@ -138,6 +154,6 @@ models selectable from configuration).
 ## Filling In the Template
 
 See `TEMPLATE.md`. In short:
-- `OctopusConnection.PolicyTable` → your own table.
+- `SourceDbConnection.PolicyTable` → your own table.
 - `Infrastructure/Repositories/*Repository.cs` → write the SQL per the comment in each method.
 - `FilterSqlBuilder.cs` → map the filter dimensions to your real columns.

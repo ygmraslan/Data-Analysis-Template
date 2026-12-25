@@ -11,11 +11,14 @@ public sealed class DetailFilterQuery
     [FromQuery(Name = "vehicleType")]    public List<VehicleType>    VehicleTypes    { get; set; } = new();
     [FromQuery(Name = "product")]        public List<string>         Products        { get; set; } = new();
 
+    [FromQuery(Name = "includeOptionalProduct")] public bool IncludeOptionalProduct { get; set; }
+
     public DetailFilter ToDomain() => new()
     {
-        InsuredTypes    = InsuredTypes,
-        BusinessSources = BusinessSources,
-        VehicleTypes    = VehicleTypes,
-        ProductCodes    = Products
+        InsuredTypes         = InsuredTypes,
+        BusinessSources      = BusinessSources,
+        VehicleTypes         = VehicleTypes,
+        ProductCodes         = Products,
+        IncludeOptionalProduct = IncludeOptionalProduct
     };
 }

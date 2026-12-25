@@ -6,23 +6,23 @@ export const getAvailableWeeks = (year, month) =>
 export const getCurrentWeek = () =>
   axiosInstance.get('/execsummary/current-week')
 
-export const getExecDrift = (productGroup = 'KASKO', startDate, endDate) =>
-  axiosInstance.get('/execsummary/drift', { params: { productGroup, startDate, endDate } })
+export const getExecDrift = (productGroup = 'KASKO', startDate, endDate, includeOptionalProduct = false) =>
+  axiosInstance.get('/execsummary/drift', { params: { productGroup, startDate, endDate, includeOptionalProduct } })
 
-export const getExecBrandAge = (productGroup = 'KASKO', startDate, endDate) =>
-  axiosInstance.get('/execsummary/brand-age', { params: { productGroup, startDate, endDate } })
+export const getExecBrandAge = (productGroup = 'KASKO', startDate, endDate, includeOptionalProduct = false) =>
+  axiosInstance.get('/execsummary/brand-age', { params: { productGroup, startDate, endDate, includeOptionalProduct } })
 
-export const getExecAgeStep = (productGroup = 'KASKO', startDate, endDate) =>
-  axiosInstance.get('/execsummary/age-step', { params: { productGroup, startDate, endDate } })
+export const getExecAgeStep = (productGroup = 'KASKO', startDate, endDate, includeOptionalProduct = false) =>
+  axiosInstance.get('/execsummary/age-step', { params: { productGroup, startDate, endDate, includeOptionalProduct } })
 
-export const getExecYoungDriver = (productGroup = 'KASKO', startDate, endDate) =>
-  axiosInstance.get('/execsummary/young-driver', { params: { productGroup, startDate, endDate } })
+export const getExecYoungDriver = (productGroup = 'KASKO', startDate, endDate, includeOptionalProduct = false) =>
+  axiosInstance.get('/execsummary/young-driver', { params: { productGroup, startDate, endDate, includeOptionalProduct } })
 
-export const getExecRisk = (productGroup = 'KASKO', startDate, endDate) =>
-  axiosInstance.get('/execsummary/risk', { params: { productGroup, startDate, endDate } })
+export const getExecRisk = (productGroup = 'KASKO', startDate, endDate, includeOptionalProduct = false) =>
+  axiosInstance.get('/execsummary/risk', { params: { productGroup, startDate, endDate, includeOptionalProduct } })
 
-export const getExecDistribution = (productGroup = 'KASKO', startDate, endDate) =>
-  axiosInstance.get('/execsummary/distribution', { params: { productGroup, startDate, endDate } })
+export const getExecDistribution = (productGroup = 'KASKO', startDate, endDate, includeOptionalProduct = false) =>
+  axiosInstance.get('/execsummary/distribution', { params: { productGroup, startDate, endDate, includeOptionalProduct } })
 
 const AI_TIMEOUT_MS = 200000
 
@@ -48,20 +48,20 @@ const aiPostWithRetry = async (url, params) => {
   }
 }
 
-export const getExecAiSummary = (productGroup = 'KASKO', startDate, endDate, forceRefresh = false) =>
-  aiPostWithRetry('/execsummary/ai-summary', { productGroup, startDate, endDate, forceRefresh })
+export const getExecAiSummary = (productGroup = 'KASKO', startDate, endDate, forceRefresh = false, includeOptionalProduct = false) =>
+  aiPostWithRetry('/execsummary/ai-summary', { productGroup, startDate, endDate, forceRefresh, includeOptionalProduct })
 
-export const getExecAiDeepSeek = (productGroup = 'KASKO', startDate, endDate, forceRefresh = false) =>
-  aiPostWithRetry('/execsummary/ai-deepseek', { productGroup, startDate, endDate, forceRefresh })
+export const getExecAiDeepSeek = (productGroup = 'KASKO', startDate, endDate, forceRefresh = false, includeOptionalProduct = false) =>
+  aiPostWithRetry('/execsummary/ai-deepseek', { productGroup, startDate, endDate, forceRefresh, includeOptionalProduct })
 
-export const getExecAiGemini = (productGroup = 'KASKO', startDate, endDate, forceRefresh = false) =>
-  aiPostWithRetry('/execsummary/ai-gemini', { productGroup, startDate, endDate, forceRefresh })
+export const getExecAiGemini = (productGroup = 'KASKO', startDate, endDate, forceRefresh = false, includeOptionalProduct = false) =>
+  aiPostWithRetry('/execsummary/ai-gemini', { productGroup, startDate, endDate, forceRefresh, includeOptionalProduct })
 
-export const getExecAiGpt = (productGroup = 'KASKO', startDate, endDate, forceRefresh = false) =>
-  aiPostWithRetry('/execsummary/ai-gpt', { productGroup, startDate, endDate, forceRefresh })
+export const getExecAiGpt = (productGroup = 'KASKO', startDate, endDate, forceRefresh = false, includeOptionalProduct = false) =>
+  aiPostWithRetry('/execsummary/ai-gpt', { productGroup, startDate, endDate, forceRefresh, includeOptionalProduct })
 
-export const exportExecSummaryPdf = (productGroup = 'KASKO', startDate, endDate) =>
+export const exportExecSummaryPdf = (productGroup = 'KASKO', startDate, endDate, includeOptionalProduct = false) =>
   axiosInstance.get('/execsummary/export/pdf', { 
-    params: { productGroup, startDate, endDate },
+    params: { productGroup, startDate, endDate, includeOptionalProduct },
     responseType: 'blob'
   })

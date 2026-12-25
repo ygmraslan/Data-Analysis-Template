@@ -1,23 +1,29 @@
+using DataAnalysis.Application.Common.Filters;
 using DataAnalysis.Application.Common.Interfaces;
 using DataAnalysis.Application.Common.Snapshots;
 using DataAnalysis.Application.Features.Agency.Abstractions;
+using DataAnalysis.Application.Features.AuditLogs;
 using DataAnalysis.Application.Features.AuditLogs.Abstractions;
 using DataAnalysis.Application.Features.Auth.Abstractions;
+using DataAnalysis.Application.Features.AuthLogs;
 using DataAnalysis.Application.Features.AuthLogs.Abstractions;
 using DataAnalysis.Application.Features.Brand.Abstractions;
 using DataAnalysis.Application.Features.City.Abstractions;
 using DataAnalysis.Application.Features.Company.Abstractions;
+using DataAnalysis.Application.Features.Conversion.Abstractions;
 using DataAnalysis.Application.Features.CustomSegment.Abstractions;
 using DataAnalysis.Application.Features.Dashboard.Abstractions;
 using DataAnalysis.Application.Features.Demographic.Abstractions;
 using DataAnalysis.Application.Features.ExecSummary.Abstractions;
 using DataAnalysis.Application.Features.Permissions.Abstractions;
 using DataAnalysis.Application.Features.Region.Abstractions;
+using DataAnalysis.Application.Features.Reporting.Abstractions;
 using DataAnalysis.Application.Features.Users.Abstractions;
 using DataAnalysis.Application.Features.Vehicle.Abstractions;
 using DataAnalysis.Infrastructure.Authorization;
 using DataAnalysis.Infrastructure.Logging;
-using DataAnalysis.Infrastructure.Octopus;
+using DataAnalysis.Infrastructure.SourceDb;
+using DataAnalysis.Infrastructure.Reporting;
 using DataAnalysis.Infrastructure.Repositories;
 using DataAnalysis.Infrastructure.Services;
 using DataAnalysis.Infrastructure.Snapshots;
@@ -25,9 +31,11 @@ using DataAnalysis.Infrastructure.Snapshots.Agency;
 using DataAnalysis.Infrastructure.Snapshots.Brand;
 using DataAnalysis.Infrastructure.Snapshots.City;
 using DataAnalysis.Infrastructure.Snapshots.Company;
+using DataAnalysis.Infrastructure.Snapshots.CustomSegment;
 using DataAnalysis.Infrastructure.Snapshots.Dashboard;
 using DataAnalysis.Infrastructure.Snapshots.Demographic;
 using DataAnalysis.Infrastructure.Snapshots.Region;
+using DataAnalysis.Infrastructure.Snapshots.Conversion;
 using DataAnalysis.Infrastructure.Snapshots.Vehicle;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -47,11 +55,24 @@ public static class ServiceRegistration
         IConfiguration configuration,
         bool isProd)
     {
+        ConversionCatalog.ValidateConfiguration();
+
         // PII Masking Logger 
         services.AddTransient(typeof(ILogger<>), typeof(MaskingLogger<>));
 
-        // Octopus
-        services.AddSingleton<OctopusConnection>();
+        // kaynak veritabanı
+        services.AddSingleton<SourceDbConnection>();
+
+        // Raporlama (Karlılık Raporu): katalog tabanlı sorgu + iki katmanlı sonuç önbelleği
+        services.AddMemoryCache();
+        services.AddSingleton<KeyedAsyncLock>();
+        services.AddSingleton<SourceDbReportSource>();
+
+        services.AddScoped<ReportResultStore>();
+        services.AddScoped<IReportQueryService, ReportQueryService>();
+        services.AddScoped<DataAnalysis.Application.Features.Reporting.SavedViews.IReportSavedViewService, ReportSavedViewService>();
+        services.AddScoped<DataAnalysis.Application.Features.Reporting.Measures.IMeasureAdminService, MeasureAdminService>();
+        services.AddScoped<DataAnalysis.Application.Features.Reporting.Measures.IMeasureDraftService, MeasureDraftService>();
 
         // Redis
         services.AddSingleton<IConnectionMultiplexer>(_ =>
@@ -74,6 +95,7 @@ public static class ServiceRegistration
         services.AddScoped<ISnapshotSource, VehicleSnapshotSource>();
         services.AddScoped<ISnapshotSource, CompanySnapshotSource>();
         services.AddScoped<ISnapshotSource, AgencySnapshotSource>();
+        services.AddScoped<ISnapshotSource, SegmentOptionsSnapshotSource>();
 
         // Services
         services.AddScoped<IPasswordService, PasswordService>();
@@ -94,7 +116,8 @@ public static class ServiceRegistration
         services.AddScoped<IAuthRepository, AuthRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IPermissionRepository, PermissionRepository>();
-        services.AddScoped<IAuditLogRepository, AuditLogRepository>();
+        services.AddScoped<IAuditLogReader, AuditLogReader>();
+        services.AddSingleton<IAuditLogWriter, AuditLogWriter>();
 
         services.AddScoped<DashboardRepository>();
         services.AddScoped<IDashboardRepository>(sp =>
@@ -148,13 +171,25 @@ public static class ServiceRegistration
             new CachedDemoRepository(
                 sp.GetRequiredService<DemoRepository>(),
                 sp.GetRequiredService<ISnapshotReader>()));
-                
+
+        services.AddScoped<CustomSegmentRepository>();
+        services.AddScoped<ICustomSegmentRepository>(sp =>
+            new CachedCustomSegmentRepository(
+                sp.GetRequiredService<CustomSegmentRepository>(),
+                sp.GetRequiredService<ISnapshotReader>()));
+
+        services.AddScoped<ConversionRepository>();
+        services.AddScoped<IConversionRepository>(sp =>
+            new CachedConversionRepository(
+                sp.GetRequiredService<ConversionRepository>(),
+                sp.GetRequiredService<ISnapshotLazyCache>()));
+
         services.AddScoped<IExecSummaryRepository, ExecSummaryRepository>();
         services.AddScoped<IExecAiCacheRepository,ExecAiCacheRepository>();
-        services.AddScoped<ICustomSegmentRepository,CustomSegmentRepository>();
         services.AddScoped<ICustomSegmentDbRepository,CustomSegmentDbRepository>();
         services.AddScoped<IComparisonRepository,ComparisonRepository>();
-        services.AddScoped<IAuthLogRepository, AuthLogRepository>();
+        services.AddScoped<IAuthLogReader, AuthLogReader>();
+        services.AddScoped<IAuthLogWriter, AuthLogWriter>();
 
         // Authentication
         services.AddAuthentication(options =>

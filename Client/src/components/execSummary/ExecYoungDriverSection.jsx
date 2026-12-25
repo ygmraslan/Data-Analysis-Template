@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { getExecYoungDriver } from '../../api/execSummaryApi'
+import Card from '../ui/Card'
 import { SkeletonBlock, SkeletonCard } from '../ui/Skeleton'
 
 const YoungDriverSkeleton = () => (
@@ -11,7 +12,7 @@ const YoungDriverSkeleton = () => (
   </SkeletonCard>
 )
 
-export default function ExecYoungDriverSection({ productGroup, startDate, endDate }) {
+export default function ExecYoungDriverSection({ productGroup, startDate, endDate, includeOptionalProduct }) {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -20,11 +21,11 @@ export default function ExecYoungDriverSection({ productGroup, startDate, endDat
     if (!startDate || !endDate) return
     setLoading(true)
     setError('')
-    getExecYoungDriver(productGroup, startDate, endDate)
+    getExecYoungDriver(productGroup, startDate, endDate, includeOptionalProduct)
       .then(res => setData(res.data))
       .catch(() => setError('Veri yüklenemedi.'))
       .finally(() => setLoading(false))
-  }, [productGroup, startDate, endDate])
+  }, [productGroup, startDate, endDate, includeOptionalProduct])
 
   if (!startDate || !endDate) return null
   if (loading) return <YoungDriverSkeleton />
@@ -48,7 +49,7 @@ export default function ExecYoungDriverSection({ productGroup, startDate, endDat
   const isRiskBrand = (label) => riskBrands.includes(label?.toUpperCase())
 
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl overflow-hidden">
+    <Card padded={false}>
       <div className="px-5 py-4 border-b border-slate-100 dark:border-white/6 flex items-center justify-between">
         <div>
           <p className="text-sm font-semibold text-slate-800 dark:text-white">Marka × Genç Sürücü (18-25)</p>
@@ -94,6 +95,6 @@ export default function ExecYoungDriverSection({ productGroup, startDate, endDat
           <strong>Fiat + genç sürücü</strong> klasik yüksek frekans segmenti. <strong>BMW + genç sürücü</strong> hem frekans hem maliyet riski taşır.
         </p>
       </div>
-    </div>
+    </Card>
   )
 }

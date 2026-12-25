@@ -12,20 +12,20 @@ namespace DataAnalysis.Application.Features.Auth.Commands.Logout;
 public class LogoutCommandHandler : IRequestHandler<LogoutCommand, Result>
 {
     private readonly IAuthRepository _authRepository;
-    private readonly IAuthLogRepository _authLogRepository;
+    private readonly IAuthLogWriter _authLog;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ITokenService _tokenService;
     private readonly ILogger<LogoutCommandHandler> _logger;
 
     public LogoutCommandHandler(
         IAuthRepository authRepository,
-        IAuthLogRepository authLogRepository,
+        IAuthLogWriter authLog,
         IUnitOfWork unitOfWork,
         ITokenService tokenService,
         ILogger<LogoutCommandHandler> logger)
     {
         _authRepository = authRepository;
-        _authLogRepository = authLogRepository;
+        _authLog = authLog;
         _unitOfWork = unitOfWork;
         _tokenService = tokenService;
         _logger = logger;
@@ -59,32 +59,8 @@ public class LogoutCommandHandler : IRequestHandler<LogoutCommand, Result>
             throw;
         }
 
-        await WriteAuthLogAsync(refreshToken.UserId, request);
+        await _authLog.WriteAsync(new AuthLogEntry(AuthEvent.Logout, AuthResult.Success, "Çıkış yaptı", refreshToken.UserId));
 
         return Result.Ok("Logged out successfully.");
-    }
-
-    private async Task WriteAuthLogAsync(int userId, LogoutCommand request)
-    {
-        try
-        {
-            var log = new AuthLog
-            {
-                UserId    = userId,
-                Email     = string.Empty,
-                Success   = true,
-                Reason    = "Çıkış yapıldı",
-                IpAddress = request.IpAddress,
-                UserAgent = request.UserAgent,
-                Browser   = BrowserParser.Parse(request.UserAgent),
-            };
-
-            await _authLogRepository.AddAsync(log);
-            await _unitOfWork.SaveChangesAsync();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "AuthLog write failed during logout. UserId: {UserId}", userId);
-        }
     }
 }

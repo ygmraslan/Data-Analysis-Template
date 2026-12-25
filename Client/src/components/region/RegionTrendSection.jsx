@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import * as regionApi from '../../api/regionApi'
 import { SkeletonBlock, SkeletonCard, SkeletonChart } from '../ui/Skeleton'
+import Card from '../ui/Card'
+import ChartTooltip from '../ui/ChartTooltip'
 import {
   ResponsiveContainer, LineChart, Line, XAxis, YAxis,
   CartesianGrid, Tooltip
@@ -33,7 +35,7 @@ const RegionTrendSkeleton = () => (
 const CustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 shadow-lg text-xs">
+    <ChartTooltip className="text-xs">
       <p className="text-slate-500 dark:text-slate-400 mb-1.5">{label}</p>
       {payload.map(p => (
         <div key={p.dataKey} className="flex items-center gap-2 mb-0.5 last:mb-0">
@@ -44,7 +46,7 @@ const CustomTooltip = ({ active, payload, label }) => {
           </span>
         </div>
       ))}
-    </div>
+    </ChartTooltip>
   )
 }
 
@@ -57,7 +59,7 @@ export default function RegionTrendSection({ productGroup, filter }) {
   useEffect(() => {
     setLoading(true)
     setError('')
-regionApi.getRegionTrend(productGroup, filter)
+    regionApi.getRegionTrend(productGroup, filter)
       .then(r => setData(r.data))
       .catch(() => setError('Trend verileri yüklenemedi.'))
       .finally(() => setLoading(false))
@@ -104,7 +106,7 @@ regionApi.getRegionTrend(productGroup, filter)
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
 
       {/* Grafik */}
-      <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5 lg:col-span-2">
+      <Card className="lg:col-span-2">
         <div className="flex items-start justify-between mb-4">
           <p className="text-sm font-semibold text-slate-800 dark:text-white">Haftalık Net Prim Trendi</p>
         </div>
@@ -159,10 +161,10 @@ regionApi.getRegionTrend(productGroup, filter)
             ))}
           </LineChart>
         </ResponsiveContainer>
-      </div>
+      </Card>
 
       {/* Özet tablo */}
-      <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+      <Card>
         <p className="text-sm font-semibold text-slate-800 dark:text-white mb-4">
           8 Haftalık Özet
         </p>
@@ -186,7 +188,7 @@ regionApi.getRegionTrend(productGroup, filter)
             </div>
           ))}
         </div>
-      </div>
+      </Card>
 
     </div>
   )

@@ -1,17 +1,18 @@
 import { useState, useEffect } from 'react'
 import * as agencyApi from '../../api/agencyApi'
 import { getLastWeekRange } from '../../utils/formatDate'
-import { SkeletonBlock } from '../ui/Skeleton'
+import { SkeletonBlock, SkeletonCard } from '../ui/Skeleton'
+import Card from '../ui/Card'
 
 const ListSkeleton = () => (
-  <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+  <SkeletonCard>
     <div className="flex justify-between items-center mb-4">
       <SkeletonBlock width="w-48" height="h-4" />
     </div>
     {[1,2,3,4,5,6,7,8,9,10].map(i => (
       <SkeletonBlock key={i} width="w-full" height="h-9" className="mb-2" rounded="rounded-lg" />
     ))}
-  </div>
+  </SkeletonCard>
 )
 
 export default function AgencyListSection({ productGroup, selectedAgency, onAgencySelect, filter }) {
@@ -42,7 +43,7 @@ export default function AgencyListSection({ productGroup, selectedAgency, onAgen
   }
 
   return (
-    <div className="bg-white dark:bg-[#0d1f3c] border border-slate-200 dark:border-white/7 rounded-xl p-5">
+    <Card>
       <div className="flex items-center justify-between mb-4">
         <div>
           <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
@@ -102,6 +103,6 @@ export default function AgencyListSection({ productGroup, selectedAgency, onAgen
           </tbody>
         </table>
       </div>
-    </div>
+    </Card>
   )
 }

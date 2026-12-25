@@ -2,6 +2,7 @@ using DataAnalysis.Application.Common;
 using DataAnalysis.Application.Common.Interfaces;
 using DataAnalysis.Application.Common.Settings;
 using DataAnalysis.Application.Features.Auth.Abstractions;
+using DataAnalysis.Application.Features.Users;
 using DataAnalysis.Application.Features.Users.Abstractions;
 using DataAnalysis.Domain.Interfaces;
 using MediatR;
@@ -13,31 +14,37 @@ namespace DataAnalysis.Application.Features.Users.Commands.ResetUserPassword;
 public class ResetUserPasswordCommandHandler : IRequestHandler<ResetUserPasswordCommand, Result>
 {
     private readonly IUserRepository _userRepository;
+    private readonly UserManagementAccess _access;
     private readonly IAuthRepository _authRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IPasswordService _passwordService;
     private readonly IEmailService _emailService;
     private readonly AppSettings _appSettings;
     private readonly EnvironmentSettings _environmentSettings;
+    private readonly IAuditTrail _audit;
     private readonly ILogger<ResetUserPasswordCommandHandler> _logger;
 
     public ResetUserPasswordCommandHandler(
         IUserRepository userRepository,
+        UserManagementAccess access,
         IAuthRepository authRepository,
         IUnitOfWork unitOfWork,
         IPasswordService passwordService,
         IEmailService emailService,
         IOptions<AppSettings> appSettings,
         IOptions<EnvironmentSettings> environmentSettings,
+        IAuditTrail audit,
         ILogger<ResetUserPasswordCommandHandler> logger)
     {
         _userRepository = userRepository;
+        _access = access;
         _authRepository = authRepository;
         _unitOfWork = unitOfWork;
         _passwordService = passwordService;
         _emailService = emailService;
         _appSettings = appSettings.Value;
         _environmentSettings = environmentSettings.Value;
+        _audit = audit;
         _logger = logger;
     }
 
@@ -49,7 +56,7 @@ public class ResetUserPasswordCommandHandler : IRequestHandler<ResetUserPassword
 
         var user = await _userRepository.FindByIdAsync(request.Id, cancellationToken);
 
-        if (user == null)
+        if (user == null || !await _access.CanManageAsync(user, allowSelf: false, cancellationToken))
         {
             _logger.LogWarning("Password reset failed: User with ID {UserId} not found.", request.Id);
             return Result.Fail("User not found.", ErrorCodes.Users.UserNotFound);
@@ -78,6 +85,9 @@ public class ResetUserPasswordCommandHandler : IRequestHandler<ResetUserPassword
             await _authRepository.RevokeAllUserRefreshTokensAsync(user.Id, cancellationToken);
 
             await _unitOfWork.CommitTransactionAsync();
+
+            var name = $"{user.FirstName} {user.LastName}";
+            _audit.Describe($"{name} için geçici şifre oluşturuldu, açık oturumları kapatıldı", name);
 
             _logger.LogInformation("Password reset by admin and refresh tokens revoked for UserId: {UserId}", user.Id);
         }

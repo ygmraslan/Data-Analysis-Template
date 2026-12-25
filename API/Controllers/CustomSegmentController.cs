@@ -1,3 +1,5 @@
+using DataAnalysis.Domain.Entities.Logging;
+using DataAnalysis.API.Filters;
 using DataAnalysis.Application.Common.Enums;
 using DataAnalysis.Application.Features.CustomSegment.Abstractions;
 using DataAnalysis.Application.Features.CustomSegment.Commands.DeleteComparison;
@@ -41,9 +43,15 @@ public class CustomSegmentController : BaseController
 
     [HttpGet("options")]
     [Authorize(Policy = "CustomSegment.View")]
-    public async Task<IActionResult> GetOptions([FromQuery] ProductGroup productGroup = ProductGroup.KASKO)
+    public async Task<IActionResult> GetOptions(
+        [FromQuery] ProductGroup productGroup = ProductGroup.KASKO,
+        [FromQuery] bool includeOptionalProduct = false)
     {
-        var result = await _mediator.Send(new GetOptionsQuery { ProductGroup = productGroup });
+        var result = await _mediator.Send(new GetOptionsQuery
+        {
+            ProductGroup = productGroup,
+            IncludeOptionalProduct = includeOptionalProduct
+        });
         return Ok(result);
     }
 
@@ -89,6 +97,7 @@ public class CustomSegmentController : BaseController
 
     [HttpPost]
     [Authorize(Policy = "CustomSegment.Create")]
+    [Audit(AuditCategory.Admin, "Özel segment kaydetti")]
     public async Task<IActionResult> SaveSegment([FromBody] SaveSegmentCommand command)
     {
         var userId = GetUserId();
@@ -101,11 +110,13 @@ public class CustomSegmentController : BaseController
         if (!result.Success)
             return BadRequest(new { message = result.Message });
 
+        Audit.Describe($"\"{command.Name}\" özel segmentini kaydetti", command.Name);
         return Ok(result);
     }
 
     [HttpPost("{id}/run")]
     [Authorize(Policy = "CustomSegment.Run")]
+    [Audit(AuditCategory.View)]
     public async Task<IActionResult> RunSegment(int id, [FromBody] RunSegmentCommand command)
     {
         command.SegmentId = id;
@@ -120,6 +131,7 @@ public class CustomSegmentController : BaseController
 
     [HttpDelete("{id}")]
     [Authorize(Policy = "CustomSegment.Delete")]
+    [Audit(AuditCategory.Admin, "Özel segment sildi")]
     public async Task<IActionResult> DeleteSegment(int id)
     {
         var userId = GetUserId();
@@ -158,6 +170,7 @@ public class CustomSegmentController : BaseController
 
     [HttpPost("comparisons")]
     [Authorize(Policy = "CustomSegment.Create")]
+    [Audit(AuditCategory.Admin, "Segment karşılaştırması kaydetti")]
     public async Task<IActionResult> SaveComparison([FromBody] SaveComparisonCommand command)
     {
         var userId = GetUserId();
@@ -170,11 +183,13 @@ public class CustomSegmentController : BaseController
         if (!result.Success)
             return BadRequest(new { message = result.Message });
 
+        Audit.Describe($"\"{command.Name}\" segment karşılaştırmasını kaydetti", command.Name);
         return Ok(result);
     }
 
     [HttpDelete("comparisons/{id}")]
     [Authorize(Policy = "CustomSegment.Delete")]
+    [Audit(AuditCategory.Admin, "Segment karşılaştırması sildi")]
     public async Task<IActionResult> DeleteComparison(int id)
     {
         var userId = GetUserId();
@@ -195,6 +210,7 @@ public class CustomSegmentController : BaseController
 
     [HttpPost("comparisons/{id}/run")]
     [Authorize(Policy = "CustomSegment.Run")]
+    [Audit(AuditCategory.View)]
     public async Task<IActionResult> RunComparison(int id, [FromBody] RunComparisonCommand command)
     {
         var userId = GetUserId();

@@ -17,12 +17,16 @@ public class AgencySnapshotSource : ISnapshotSource
     public async Task BuildAsync(ISnapshotWriter writer, CancellationToken cancellationToken = default)
     {
         foreach (ProductGroup pg in Enum.GetValues<ProductGroup>())
+        foreach (var include in SnapshotVariant.ModesFor(pg))
         {
-            await writer.WriteAsync(AgencySnapshotKeys.Kpi(pg),
-                await _repository.GetKpiAsync(pg, new DetailFilter(), cancellationToken), cancellationToken);
+            var filter = new DetailFilter { IncludeOptionalProduct = include };
+            var sfx    = SnapshotVariant.Suffix(pg, include);
 
-            await writer.WriteAsync(AgencySnapshotKeys.RegionDistribution(pg),
-                await _repository.GetRegionDistributionAsync(pg, new DetailFilter(), cancellationToken), cancellationToken);
+            await writer.WriteAsync(AgencySnapshotKeys.Kpi(pg) + sfx,
+                await _repository.GetKpiAsync(pg, filter, cancellationToken), cancellationToken);
+
+            await writer.WriteAsync(AgencySnapshotKeys.RegionDistribution(pg) + sfx,
+                await _repository.GetRegionDistributionAsync(pg, filter, cancellationToken), cancellationToken);
         }
     }
 }

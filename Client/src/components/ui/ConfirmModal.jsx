@@ -7,7 +7,7 @@ export default function ConfirmModal({
   title,
   description,
   confirmText = 'Onayla',
-  cancelText = 'İptal',
+  cancelText = 'Vazgeç',
   variant = 'danger',
   loading = false,
 }) {
@@ -16,6 +16,14 @@ export default function ConfirmModal({
     else document.body.style.overflow = ''
     return () => { document.body.style.overflow = '' }
   }, [isOpen])
+
+  // Esc vazgeçer; işlem sürerken pencere kapanmaz.
+  useEffect(() => {
+    if (!isOpen || loading) return
+    const esc = (e) => e.key === 'Escape' && onCancel?.()
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [isOpen, loading, onCancel])
 
   if (!isOpen) return null
 
@@ -61,11 +69,12 @@ export default function ConfirmModal({
       {/* Backdrop */}
       <div
         className="absolute inset-0 bg-black/40 dark:bg-black/60 backdrop-blur-sm"
-        onClick={onCancel}
+        onClick={loading ? undefined : onCancel}
       />
 
       {/* Modal */}
-      <div className="relative w-full max-w-md bg-white dark:bg-[#002147] rounded-2xl shadow-2xl border border-slate-200 dark:border-white/8 p-6 animate-in fade-in zoom-in-95 duration-200">
+      <div role="alertdialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}
+        className="relative w-full max-w-md bg-white dark:bg-[#002147] rounded-2xl shadow-2xl border border-slate-200 dark:border-white/8 p-6 animate-in fade-in zoom-in-95 duration-200">
 
         <div className="flex items-start gap-4">
           <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${iconStyles[variant]}`}>
@@ -81,17 +90,20 @@ export default function ConfirmModal({
           </div>
         </div>
 
+        {/* Vazgeç çerçeveli nötr düğme: yazı gibi değil düğme gibi görünür; onay rengi işlemin türünü söyler. */}
         <div className="flex justify-end gap-2 mt-6">
           <button
+            type="button"
             onClick={onCancel}
             disabled={loading}
-            className="px-4 py-2 rounded-lg text-sm font-medium transition-colors
-              text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/8
+            className="px-4 py-2 rounded-lg text-sm font-semibold transition-colors border
+              border-slate-300 text-slate-700 hover:bg-slate-50 dark:border-white/25 dark:text-slate-100 dark:hover:bg-white/10
               disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {cancelText}
           </button>
           <button
+            type="button"
             onClick={onConfirm}
             disabled={loading}
             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all
